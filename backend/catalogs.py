@@ -1,0 +1,69 @@
+# Catálogos de formularios SQF
+# Este archivo contiene toda la configuración de formularios
+
+CATALOGO = {
+    "R-41": {
+        "modulo": "LIMPIEZA",
+        "titulo_linea1": "Registro de limpieza",
+        "titulo_linea2": "SERVICIOS SANITARIOS",
+        "edicion": "Edicion 7",
+        "fecha_edicion": "Septiembre 2025",
+        "columnas": [
+            {"nombre": "Papel toalla", "codigo": "PT", "icono": "papel_toalla"},
+            {"nombre": "Jabon liquido", "codigo": "JL", "icono": "jabon_liquido"},
+            {"nombre": "Papel higienico", "codigo": "PH", "icono": "papel_higienico"},
+            {"nombre": "Inodoro", "codigo": "IN", "icono": "inodoro"},
+            {"nombre": "Lavamanos", "codigo": "LV", "icono": "lavamanos"},
+            {"nombre": "Pared / Ducha", "codigo": "PD", "icono": "pared_ducha"},
+            {"nombre": "Basurero", "codigo": "BA", "icono": "basurero"},
+            {"nombre": "Ventana", "codigo": "VE", "icono": "ventana"},
+        ],
+    },
+}
+
+CATALOGO_MEDICION = {
+    "R-61": {
+        "modulo": "PRODUCCION",
+        "titulo_linea1": "Registro de Control de concentracion",
+        "titulo_linea2": "de productos desinfectantes",
+        "edicion": "Edicion 6",
+        "fecha_edicion": "Junio 2026",
+    },
+}
+
+CATALOGO_TABLA = {
+    "R-42": {
+        "modulo": "PRODUCCION",
+        "titulo_linea1": "Registro de temperaturas de productos",
+        "titulo_linea2": "en proceso",
+        "edicion": "Edicion 5",
+        "fecha_edicion": "Junio 2026",
+    },
+}
+
+CATALOGO_PERSONAL = {
+    "R-12": {
+        "modulo": "PRODUCCION",
+        "titulo_linea1": "Registro de BPM's de personal",
+        "titulo_linea2": "",
+        "edicion": "Edicion 06",
+        "fecha_edicion": "jul-26",
+    },
+}
+
+CATALOGO_SECCIONES = {
+    "R-02": {
+        "modulo": "PRODUCCION",
+        "titulo_linea1": "Registro de inspeccion",
+        "titulo_linea2": "preoperativa",
+        "edicion": "Edicion 8",
+        "fecha_edicion": "Agosto 2026",
+    },
+}
+
+MODULOS = ["PRODUCCION", "RUTA", "LIMPIEZA"]
+DIAS_SEMANA = ["Lunes", "Martes", "Miercoles", "Jueves", "Viernes", "Sabado", "Domingo"]
+MESES_ES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio",
+            "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"]
+RESPONSABLE_LIMPIEZA_DEFECTO = "DOMINGO VAZQUEZ"
+SUPERVISOES_LIMPIEZA = ["Genesis Lopez", "Leandro Miranda", "Angel Reyes", "Estefany Pirir", "Sarai Balan"]
