@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}{{ codigo }} - Personal{% endblock %}
+
+{% block content %}
+<div class="container">
+    <a href="javascript:history.back()" style="color: #6B4E71; text-decoration: none; font-weight: 600;">← Volver</a>
+    
+    <h2>{{ entry.titulo_linea1 }}</h2>
+    <small style="color: #999;">{{ entry.edicion }} - {{ entry.fecha_edicion }}</small>
+    
+    <form id="formPersonal" method="POST" style="margin-top: 2rem;">
+        <div class="form-group">
+            <label>Fecha</label>
+            <input type="text" name="fecha" value="{{ fecha_actual }}" readonly>
+        </div>
+        
+        <div class="form-group">
+            <label>Responsable</label>
+            <input type="text" name="responsable" value="{{ usuario.nombre_completo }}" required>
+        </div>
+        
+        <h3 style="margin-top: 2rem;">Evaluación de Personal:</h3>
+        <div style="background: #F4F5F0; padding: 1rem; border-radius: 4px; margin-bottom: 1.5rem;">
+            <p><strong>Astrid Ajanel</strong></p>
+            <p>Estado: 
+                <select name="astrid_estado" style="padding: 0.25rem;">
+                    <option value="CUMPLE">✓ Cumple</option>
+                    <option value="NO CUMPLE">✗ No cumple</option>
+                    <option value="N/A">N/A</option>
+                </select>
+            </p>
+        </div>
+        
+        <button type="submit" class="btn btn-primary btn-block" style="margin-top: 2rem;">GUARDAR CHEQUEO</button>
+    </form>
+</div>
+
+<script>
+document.getElementById('formPersonal').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const formData = new FormData(this);
+    
+    try {
+        const response = await fetch('{{ url_for("formulario", tipo="personal", codigo=codigo) }}', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const data = await response.json();
+        if (response.ok) {
+            mostrarAlerta('success', 'Formulario guardado correctamente');
+            setTimeout(() => window.location.href = data.redirect, 1500);
+        } else {
+            mostrarAlerta('danger', data.error);
+        }
+    } catch (error) {
+        mostrarAlerta('danger', 'Error: ' + error.message);
+    }
+});
+</script>
+{% endblock %}

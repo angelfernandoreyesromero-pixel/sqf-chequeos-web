@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Historial de Formularios{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2>Historial de Formularios</h2>
+    <p>Total: {{ formularios.total }} registros</p>
+    
+    {% if formularios.items %}
+    <table style="width: 100%; border-collapse: collapse; margin-top: 1.5rem;">
+        <thead>
+            <tr style="background: #6B4E71; color: white;">
+                <th style="padding: 0.75rem; border: 1px solid #ddd; text-align: left;">Código</th>
+                <th style="padding: 0.75rem; border: 1px solid #ddd; text-align: left;">Tipo</th>
+                <th style="padding: 0.75rem; border: 1px solid #ddd; text-align: left;">Módulo</th>
+                <th style="padding: 0.75rem; border: 1px solid #ddd; text-align: left;">Fecha</th>
+                <th style="padding: 0.75rem; border: 1px solid #ddd; text-align: center;">Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for formulario in formularios.items %}
+            <tr style="border: 1px solid #ddd;">
+                <td style="padding: 0.75rem; border: 1px solid #ddd;"><strong>{{ formulario.codigo }}</strong></td>
+                <td style="padding: 0.75rem; border: 1px solid #ddd;">{{ formulario.tipo }}</td>
+                <td style="padding: 0.75rem; border: 1px solid #ddd;">{{ formulario.modulo }}</td>
+                <td style="padding: 0.75rem; border: 1px solid #ddd;">{{ formulario.fecha_creacion.strftime('%d/%m/%Y %H:%M') }}</td>
+                <td style="padding: 0.75rem; border: 1px solid #ddd; text-align: center;">
+                    <button class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.9rem;">Descargar</button>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    
+    {% if formularios.pages > 1 %}
+    <div style="margin-top: 1.5rem; text-align: center;">
+        {% if formularios.has_prev %}
+        <a href="{{ url_for('historial', page=formularios.prev_num) }}" class="btn btn-secondary">← Anterior</a>
+        {% endif %}
+        
+        <span style="margin: 0 1rem;">Página {{ formularios.page }} de {{ formularios.pages }}</span>
+        
+        {% if formularios.has_next %}
+        <a href="{{ url_for('historial', page=formularios.next_num) }}" class="btn btn-secondary">Siguiente →</a>
+        {% endif %}
+    </div>
+    {% endif %}
+    
+    {% else %}
+    <div style="background: #e8f5e9; padding: 2rem; border-radius: 4px; text-align: center; margin-top: 2rem;">
+        <p>No hay formularios guardados aún.</p>
+        <a href="{{ url_for('home') }}" class="btn btn-primary" style="margin-top: 1rem;">Crear Formulario</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

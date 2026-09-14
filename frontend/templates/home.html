@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}Inicio - SQF Chequeos{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2>Bienvenido, {{ current_user.nombre_completo }}</h2>
+    <p>Rol: <strong>{{ current_user.rol.upper() }}</strong> | Módulo: <strong>{{ current_user.modulo }}</strong></p>
+    
+    <h3 style="margin-top: 2rem;">Selecciona un módulo:</h3>
+    
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; margin-top: 1.5rem;">
+        {% for modulo in modulos %}
+        <a href="{{ url_for('seleccionar_modulo', modulo=modulo) }}" style="text-decoration: none;">
+            <div class="card" style="cursor: pointer; transition: transform 0.2s; text-align: center;">
+                {% if modulo == 'PRODUCCION' %}
+                    <div style="font-size: 3rem; margin-bottom: 1rem;">⚙️</div>
+                    <h3>Producción</h3>
+                    <p>Registros de control, temperaturas y BPM</p>
+                {% elif modulo == 'LIMPIEZA' %}
+                    <div style="font-size: 3rem; margin-bottom: 1rem;">🧹</div>
+                    <h3>Limpieza</h3>
+                    <p>Registros de limpieza y sanitización</p>
+                {% else %}
+                    <div style="font-size: 3rem; margin-bottom: 1rem;">🚚</div>
+                    <h3>Ruta</h3>
+                    <p>Registros de transporte y logística</p>
+                {% endif %}
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

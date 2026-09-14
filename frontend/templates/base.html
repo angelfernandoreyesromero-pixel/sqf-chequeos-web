@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SQF Chequeos{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/estilos.css') }}">
+</head>
+<body>
+    {% if current_user.is_authenticated %}
+    <nav class="navbar">
+        <h1>🏭 SQF Chequeos</h1>
+        <div>
+            <span>Bienvenido, {{ current_user.nombre_completo }}</span>
+            <a href="{{ url_for('home') }}">Inicio</a>
+            <a href="{{ url_for('historial') }}">Historial</a>
+            <a href="{{ url_for('logout') }}">Cerrar Sesión</a>
+        </div>
+    </nav>
+    {% endif %}
+
+    <div id="alert" class="alert"></div>
+
+    {% block content %}{% endblock %}
+
+    <script src="{{ url_for('static', filename='js/utils.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/firma.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

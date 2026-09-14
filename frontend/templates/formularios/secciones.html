@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}{{ codigo }} - Secciones{% endblock %}
+
+{% block content %}
+<div class="container">
+    <a href="javascript:history.back()" style="color: #6B4E71; text-decoration: none; font-weight: 600;">← Volver</a>
+    
+    <h2>{{ entry.titulo_linea1 }} {{ entry.titulo_linea2 }}</h2>
+    <small style="color: #999;">{{ entry.edicion }} - {{ entry.fecha_edicion }}</small>
+    
+    <form id="formSecciones" method="POST" style="margin-top: 2rem;">
+        <div class="form-group">
+            <label>Fecha</label>
+            <input type="text" name="fecha" value="{{ fecha_actual }}" readonly>
+        </div>
+        
+        <div class="form-group">
+            <label>Responsable</label>
+            <input type="text" name="responsable" value="{{ usuario.nombre_completo }}" required>
+        </div>
+        
+        <div class="form-group">
+            <label>Observaciones</label>
+            <textarea name="observaciones" placeholder="Ingresa observaciones"></textarea>
+        </div>
+        
+        <div class="form-group">
+            <label>Acciones Correctivas</label>
+            <textarea name="acciones_correctivas" placeholder="Ingresa acciones correctivas"></textarea>
+        </div>
+        
+        <button type="submit" class="btn btn-primary btn-block" style="margin-top: 2rem;">GUARDAR CHEQUEO</button>
+    </form>
+</div>
+
+<script>
+document.getElementById('formSecciones').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const formData = new FormData(this);
+    
+    try {
+        const response = await fetch('{{ url_for("formulario", tipo="secciones", codigo=codigo) }}', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const data = await response.json();
+        if (response.ok) {
+            mostrarAlerta('success', 'Formulario guardado correctamente');
+            setTimeout(() => window.location.href = data.redirect, 1500);
+        } else {
+            mostrarAlerta('danger', data.error);
+        }
+    } catch (error) {
+        mostrarAlerta('danger', 'Error: ' + error.message);
+    }
+});
+</script>
+{% endblock %}

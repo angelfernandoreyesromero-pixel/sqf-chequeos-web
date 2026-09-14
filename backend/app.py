@@ -96,39 +96,6 @@ def logout():
     logout_user()
     return redirect(url_for('login'))
 
-@app.route('/registro', methods=['GET', 'POST'])
-def registro():
-    """Registro de nuevo usuario (solo admin)"""
-    if request.method == 'POST':
-        # Este endpoint normalmente solo es para admin
-        # Por ahora permitimos auto-registro para pruebas
-        username = request.form.get('username')
-        email = request.form.get('email')
-        password = request.form.get('password')
-        nombre_completo = request.form.get('nombre_completo')
-        modulo = request.form.get('modulo')
-        
-        if Usuario.query.filter_by(username=username).first():
-            return render_template('registro.html', error='El usuario ya existe')
-        
-        usuario = Usuario(
-            username=username,
-            email=email,
-            nombre_completo=nombre_completo,
-            modulo=modulo,
-            rol='operario'
-        )
-        usuario.set_password(password)
-        
-        db.session.add(usuario)
-        db.session.commit()
-        
-        registrar_auditoria('crear_usuario', 'usuarios', usuario.id)
-        
-        return redirect(url_for('login'))
-    
-    return render_template('registro.html', modulos=MODULOS)
-
 # ============================================================================
 # RUTAS PRINCIPALES
 # ============================================================================
@@ -177,28 +144,9 @@ def formulario(tipo, codigo):
     entry = catalogo_map[tipo][codigo]
     
     if request.method == 'POST':
-        # Guardar formulario
         try:
             datos = request.form.to_dict()
             
-            # Procesar firmas si existen
-            if 'firma_responsable' in request.files:
-                firma_file = request.files['firma_responsable']
-                if firma_file:
-                    # Guardar firma temporalmente
-                    firma_path = f"firmas/{codigo}_{datetime.now().timestamp()}_resp.png"
-                    os.makedirs('firmas', exist_ok=True)
-                    firma_file.save(firma_path)
-                    datos['firma_responsable'] = firma_path
-            
-            if 'firma_supervisor' in request.files:
-                firma_file = request.files['firma_supervisor']
-                if firma_file:
-                    firma_path = f"firmas/{codigo}_{datetime.now().timestamp()}_sup.png"
-                    firma_file.save(firma_path)
-                    datos['firma_supervisor'] = firma_path
-            
-            # Crear formulario
             formulario_obj = Formulario(
                 codigo=codigo,
                 tipo=tipo,
@@ -223,7 +171,6 @@ def formulario(tipo, codigo):
             db.session.rollback()
             return jsonify({'error': str(e)}), 400
     
-    # Obtener datos para llenar campos automáticos
     contexto = {
         'codigo': codigo,
         'tipo': tipo,
@@ -235,7 +182,7 @@ def formulario(tipo, codigo):
     return render_template(f'formularios/{tipo}.html', **contexto)
 
 # ============================================================================
-# HISTORIAL Y GESTIÓN DE FORMULARIOS
+# HISTORIAL
 # ============================================================================
 
 @app.route('/historial')
@@ -249,85 +196,6 @@ def historial():
         .paginate(page=page, per_page=10)
     
     return render_template('historial.html', formularios=formularios)
-
-@app.route('/formulario/<int:id>/descargar')
-@login_required
-def descargar_formulario(id):
-    """Descargar PDF del formulario"""
-    formulario = Formulario.query.get(id)
-    
-    if not formulario or formulario.usuario_id != current_user.id:
-        return jsonify({'error': 'No autorizado'}), 403
-    
-    registrar_auditoria('descargar_pdf', 'formularios', id)
-    
-    # Aquí se enviaría el archivo PDF
-    # Por ahora retornamos JSON
-    return jsonify({
-        'success': True,
-        'mensaje': 'Descarga iniciada',
-        'formulario': {
-            'id': formulario.id,
-            'codigo': formulario.codigo,
-            'tipo': formulario.tipo,
-            'fecha': formulario.fecha_creacion.strftime('%d/%m/%Y %H:%M')
-        }
-    })
-
-@app.route('/formulario/<int:id>/eliminar', methods=['POST'])
-@login_required
-def eliminar_formulario(id):
-    """Eliminar formulario"""
-    formulario = Formulario.query.get(id)
-    
-    if not formulario or formulario.usuario_id != current_user.id:
-        return jsonify({'error': 'No autorizado'}), 403
-    
-    try:
-        # Eliminar firmas asociadas si existen
-        datos = json.loads(formulario.datos_json)
-        if 'firma_responsable' in datos and os.path.exists(datos['firma_responsable']):
-            os.remove(datos['firma_responsable'])
-        if 'firma_supervisor' in datos and os.path.exists(datos['firma_supervisor']):
-            os.remove(datos['firma_supervisor'])
-        
-        db.session.delete(formulario)
-        db.session.commit()
-        
-        registrar_auditoria('eliminar_formulario', 'formularios', id)
-        
-        return jsonify({'success': True, 'mensaje': 'Formulario eliminado'})
-    
-    except Exception as e:
-        db.session.rollback()
-        return jsonify({'error': str(e)}), 400
-
-# ============================================================================
-# ADMIN - GESTIÓN DE USUARIOS
-# ============================================================================
-
-@app.route('/admin/usuarios')
-@login_required
-def admin_usuarios():
-    """Panel de administración de usuarios (solo admin)"""
-    if current_user.rol != 'admin':
-        return jsonify({'error': 'No autorizado'}), 403
-    
-    usuarios = Usuario.query.all()
-    return render_template('admin/usuarios.html', usuarios=usuarios)
-
-@app.route('/admin/auditorias')
-@login_required
-def admin_auditorias():
-    """Ver auditorías (solo admin)"""
-    if current_user.rol != 'admin':
-        return jsonify({'error': 'No autorizado'}), 403
-    
-    page = request.args.get('page', 1, type=int)
-    auditorias = Auditoria.query.order_by(Auditoria.fecha.desc())\
-        .paginate(page=page, per_page=20)
-    
-    return render_template('admin/auditorias.html', auditorias=auditorias)
 
 # ============================================================================
 # MANEJO DE ERRORES
@@ -353,7 +221,6 @@ def error_servidor(error):
 def crear_usuarios_prueba():
     """Crear usuarios de prueba si no existen"""
     if Usuario.query.count() == 0:
-        # Admin
         admin = Usuario(
             username='admin',
             email='admin@comercializadoraaz.com',
@@ -364,7 +231,6 @@ def crear_usuarios_prueba():
         )
         admin.set_password('admin123')
         
-        # Supervisor
         supervisor = Usuario(
             username='supervisor',
             email='supervisor@comercializadoraaz.com',
@@ -375,7 +241,6 @@ def crear_usuarios_prueba():
         )
         supervisor.set_password('supervisor123')
         
-        # Operario
         operario = Usuario(
             username='operario',
             email='operario@comercializadoraaz.com',
@@ -389,10 +254,10 @@ def crear_usuarios_prueba():
         db.session.add_all([admin, supervisor, operario])
         db.session.commit()
         
-        print("✅ Usuarios de prueba creados:")
+        print("\n✅ Usuarios de prueba creados:")
         print("   Admin: admin / admin123")
         print("   Supervisor: supervisor / supervisor123")
-        print("   Operario: operario / operario123")
+        print("   Operario: operario / operario123\n")
 
 # ============================================================================
 # MAIN
@@ -400,9 +265,7 @@ def crear_usuarios_prueba():
 
 if __name__ == '__main__':
     with app.app_context():
-        # Crear tablas
         db.create_all()
-        # Crear usuarios de prueba
         crear_usuarios_prueba()
     
     print("\n🚀 Aplicación iniciada!")
