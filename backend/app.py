@@ -110,6 +110,9 @@ def home():
 @login_required
 def seleccionar_modulo(modulo):
     """Seleccionar módulo y tipo de formulario"""
+    if modulo == 'CALIDAD':
+        return redirect(url_for('modulo_calidad'))
+        
     if modulo not in MODULOS:
         return jsonify({'error': 'Módulo no válido'}), 400
     
@@ -262,6 +265,9 @@ def crear_usuarios_prueba():
 # ============================================================================
 # MAIN
 # ============================================================================
+@app.route('/modulo/calidad')
+def modulo_calidad():
+    return render_template('calidad.html')
 
 if __name__ == '__main__':
     with app.app_context():
@@ -273,3 +279,5 @@ if __name__ == '__main__':
     print("📝 Usa las credenciales de prueba mostradas arriba\n")
     
     app.run(debug=True, host='0.0.0.0', port=5000)
+
+

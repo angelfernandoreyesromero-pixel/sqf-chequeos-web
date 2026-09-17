@@ -1,34 +1,32 @@
 {% extends "base.html" %}
 
-{% block title %}Inicio - SQF Chequeos{% endblock %}
-
 {% block content %}
 <div class="container">
-    <h2>Bienvenido, {{ current_user.nombre_completo }}</h2>
-    <p>Rol: <strong>{{ current_user.rol.upper() }}</strong> | Módulo: <strong>{{ current_user.modulo }}</strong></p>
-    
-    <h3 style="margin-top: 2rem;">Selecciona un módulo:</h3>
-    
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; margin-top: 1.5rem;">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; margin-top: 2rem;">
         {% for modulo in modulos %}
-        <a href="{{ url_for('seleccionar_modulo', modulo=modulo) }}" style="text-decoration: none;">
-            <div class="card" style="cursor: pointer; transition: transform 0.2s; text-align: center;">
-                {% if modulo == 'PRODUCCION' %}
-                    <div style="font-size: 3rem; margin-bottom: 1rem;">⚙️</div>
-                    <h3>Producción</h3>
-                    <p>Registros de control, temperaturas y BPM</p>
-                {% elif modulo == 'LIMPIEZA' %}
-                    <div style="font-size: 3rem; margin-bottom: 1rem;">🧹</div>
-                    <h3>Limpieza</h3>
-                    <p>Registros de limpieza y sanitización</p>
-                {% else %}
-                    <div style="font-size: 3rem; margin-bottom: 1rem;">🚚</div>
-                    <h3>Ruta</h3>
-                    <p>Registros de transporte y logística</p>
-                {% endif %}
-            </div>
-        </a>
+            <a href="{{ url_for('seleccionar_modulo', modulo=modulo) }}" style="text-text-decoration: none; color: inherit;">
+                <div class="card" style="cursor: pointer; transition: transform 0.2s; text-align: center; padding: 2rem; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); background-color: #fff;">
+                    {% if modulo == 'PRODUCCION' %}
+                        <div style="font-size: 3rem; margin-bottom: 1rem;">⚙️</div>
+                        <h3>Producción</h3>
+                        <p>Registros de control, temperaturas y BPM</p>
+                    {% elif modulo == 'LIMPIEZA' %}
+                        <div style="font-size: 3rem; margin-bottom: 1rem;">🧹</div>
+                        <h3>Limpieza</h3>
+                        <p>Registros de limpieza y sanitización</p>
+                    {% elif modulo == 'RUTA' %}
+                        <div style="font-size: 3rem; margin-bottom: 1rem;">🚚</div>
+                        <h3>Ruta</h3>
+                        <p>Registros de transporte y logística</p>
+                    {% elif modulo == 'CALIDAD' %}
+                        <div style="font-size: 3rem; margin-bottom: 1rem;">🔬</div>
+                        <h3>Calidad</h3>
+                        <p>Registros de control de calidad y auditorías</p>
+                    {% endif %}
+                </div>
+            </a>
         {% endfor %}
     </div>
 </div>
 {% endblock %}
+

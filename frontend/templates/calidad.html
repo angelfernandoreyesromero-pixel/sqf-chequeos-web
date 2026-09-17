@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container" style="margin-top: 3rem; max-width: 800px;">
+    <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 2rem;">
+        <span style="font-size: 2.5rem;">🔬</span>
+        <h2>Formatos y Registros de Calidad</h2>
+    </div>
+    
+    <p style="color: #666; margin-bottom: 2rem;">Selecciona un formato de la lista para abrirlo, completarlo o descargarlo en una nueva pestaña:</p>
+
+    <div style="background: white; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); padding: 1.5rem;">
+        <ul style="list-style: none; padding: 0; margin: 0;">
+            
+            <!-- FORMULARIO 1 -->
+            <li style="padding: 1rem; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center;">
+                <div style="display: flex; align-items: center; gap: 0.8rem;">
+                    <span style="font-size: 1.5rem; color: #dc3545;">📄</span>
+                    <div>
+                        <strong style="display: block; color: #333;">12 R-03 Registro y BPM's de visitas</strong>
+                        <small style="color: #888;">Formato de control a proveedores y visitas en producción</small>
+                    </div>
+                </div>
+                <!-- Cambia el nombre del archivo abajo si decides renombrarlo con guiones bajos -->
+                <a href="{{ url_for('static', filename='formatos_pdf/12 R-03 Registro y BPM\'s de visitas o proveedores al área de producción.pdf') }}" 
+                   target="_blank" 
+                   style="background: #6f42c1; color: white; text-decoration: none; padding: 0.5rem 1rem; border-radius: 4px; font-size: 0.9rem; font-weight: bold; transition: background 0.2s;">
+                    Abrir PDF
+                </a>
+            </li>
+
+            <!-- Puedes copiar y pegar desde aquí hacia abajo para añadir los otros PDFs de Calidad -->
+
+        </ul>
+    </div>
+    
+    <div style="margin-top: 2rem;">
+        <a href="{{ url_for('home') }}" style="color: #6f42c1; text-decoration: none; font-weight: bold;">← Volver al inicio</a>
+    </div>
+</div>
+{% endblock %}
