@@ -2,7 +2,7 @@
 REM Script de instalación automática para Windows
 
 echo ========================================
-echo SQF Chequeos - Script de Instalación
+echo AZ Chequeos - Script de Instalación
 echo ========================================
 echo.
 

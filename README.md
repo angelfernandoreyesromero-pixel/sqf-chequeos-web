@@ -1,4 +1,4 @@
-# SQF Chequeos - Aplicación Web de Gestión
+# AZ Chequeos - Aplicación Web de Gestión
 
 Aplicación web para gestión centralizada de chequeos SQF (Sistema de Calidad Farmacéutica). Genera PDFs con formularios dinámicos, captura de firmas digitales y auditoría completa.
 

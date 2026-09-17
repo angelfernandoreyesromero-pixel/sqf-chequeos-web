@@ -61,7 +61,7 @@ CATALOGO_SECCIONES = {
     },
 }
 
-MODULOS = ["PRODUCCION", "RUTA", "LIMPIEZA"]
+MODULOS = ["PRODUCCION", "RUTA", "LIMPIEZA", "CALIDAD"]   
 DIAS_SEMANA = ["Lunes", "Martes", "Miercoles", "Jueves", "Viernes", "Sabado", "Domingo"]
 MESES_ES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio",
             "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"]
