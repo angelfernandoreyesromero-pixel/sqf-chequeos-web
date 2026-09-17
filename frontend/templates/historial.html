@@ -26,7 +26,16 @@
                 <td style="padding: 0.75rem; border: 1px solid #ddd;">{{ formulario.modulo }}</td>
                 <td style="padding: 0.75rem; border: 1px solid #ddd;">{{ formulario.fecha_creacion.strftime('%d/%m/%Y %H:%M') }}</td>
                 <td style="padding: 0.75rem; border: 1px solid #ddd; text-align: center;">
-                    <button class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.9rem;">Descargar</button>
+                    {% if formulario.pdf_url %}
+                    <a href="{{ url_for('descargar_pdf', formulario_id=formulario.id) }}"
+                       class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.9rem; text-decoration: none; display: inline-block;">
+                        Descargar
+                    </a>
+                    {% else %}
+                    <span style="color: #999; font-size: 0.85rem;" title="Este tipo de formulario aún no genera PDF">
+                        PDF no disponible
+                    </span>
+                    {% endif %}
                 </td>
             </tr>
             {% endfor %}

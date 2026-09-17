@@ -1,7 +1,7 @@
 # Catálogos de formularios AZ
 # Este archivo contiene toda la configuración de formularios de forma unificada
 
-MODULOS = ["PRODUCCION", "RUTA", "LIMPIEZA", "CALIDAD"]   
+MODULOS = ["PRODUCCION", "RUTA", "LIMPIEZA", "CALIDAD"]
 
 DIAS_SEMANA = ["Lunes", "Martes", "Miercoles", "Jueves", "Viernes", "Sabado", "Domingo"]
 
@@ -62,7 +62,41 @@ CATALOGO_TABLA = {
 }
 
 # ============================================================================
-# 4. CATALOGO PERSONAL (Aquí se unifican R-12 y R-03 de Calidad)
+# 4. CATALOGO MONITOREO (puntos fijos + rango valido)
+# ============================================================================
+CATALOGO_MONITOREO = {
+    "R-01": {
+        "modulo": "CALIDAD",  # AJUSTAR si en tu app este registro va en otro módulo
+        "titulo_linea1": "Registro de control de cloro residual",
+        "titulo_linea2": "en agua",
+        "edicion": "Edicion 6",
+        "fecha_edicion": "Septiembre 2024",
+        "puntos_monitoreo": [
+            "Ingreso producción",
+            "Lavamanos Queso",
+            "Lavadero Jamones",
+        ],
+        "rango_valido": {"min": 0.5, "max": 1.0, "unidad": "ppm"},
+        "frecuencia_llenado": "variable",  # 3 veces/semana; diario si hay desviacion
+        "columnas": [
+            {"nombre": "Fecha"},
+            {"nombre": "Punto de monitoreo"},
+            {"nombre": "Resultado"},
+            {"nombre": "Firma Responsable"},
+            {"nombre": "Vo.Bo. Supervisor"},
+            {"nombre": "Observaciones"},
+        ],
+        "notas": [
+            "El valor debe estar entre 0.5 y 1.0 ppm.",
+            "Se realiza tres veces por semana; si hay desviación, se realiza todos los días de la semana.",
+            "Si el valor se aproxima a 1 ppm, verificar a diario hasta que sea inferior a 1 ppm.",
+            "Si el valor es inferior a 0.5, revisar indicaciones del POE-01.",
+        ],
+    }
+}
+
+# ============================================================================
+# 5. CATALOGO PERSONAL (Aquí se unifican R-12 y R-03 de Calidad)
 # ============================================================================
 CATALOGO_PERSONAL = {
     "R-12": {
@@ -71,6 +105,36 @@ CATALOGO_PERSONAL = {
         "titulo_linea2": "",
         "edicion": "Edicion 06",
         "fecha_edicion": "jul-26",
+        "personal_fijo": [
+            "Astrid Ajanel",
+            "Yolanda Mejia",
+            "Petronila Lopez",
+            "Isabel Garcia",
+            "Leandro Miranda",
+            "Sara Balan",
+            "Gladys Pérez",
+        ],
+        "columnas_generales_izquierda": [
+            {"nombre": "Fecha"},
+            {"nombre": "Nombre"},
+        ],
+        "columnas": [
+            {"nombre": "Manos/Uñas", "codigo": "MU"},
+            {"nombre": "Cabello", "codigo": "CB"},
+            {"nombre": "Uniforme", "codigo": "UN"},
+            {"nombre": "Bolsillos", "codigo": "BO"},
+            {"nombre": "Maquillaje", "codigo": "MQ"},
+            {"nombre": "Joyas", "codigo": "JO"},
+            {"nombre": "Heridas cubiertas", "codigo": "HC"},
+            {"nombre": "Lavado de botas", "codigo": "LB"},
+            {"nombre": "Lavado de manos", "codigo": "LM"},
+        ],
+        "columnas_generales_derecha": [
+            {"nombre": "Observaciones"},
+            {"nombre": "Nombre del Responsable"},
+            {"nombre": "Firma de responsable"},
+            {"nombre": "Firma verificación"},
+        ],
     },
     "R-03": {
         "modulo": "CALIDAD",
@@ -78,11 +142,168 @@ CATALOGO_PERSONAL = {
         "titulo_linea2": "o proveedores al área de producción",
         "edicion": "Edición 04",
         "fecha_edicion": "Marzo 2025",
+        "columnas": [
+            {"nombre": "DPI"},
+            {"nombre": "Nombre completo"},
+            {"nombre": "Empresa y/o institución"},
+            {"nombre": "Herramientas (SI/NO)"},
+            {"nombre": "Cantidad de herramientas"},
+            {"nombre": "Objetivo de la visita"},
+            {"nombre": "Hora entrada"},
+            {"nombre": "Hora salida"},
+            {"nombre": "Firma"},
+            {"nombre": "Firma de enterado"},
+        ],
     }
 }
 
 # ============================================================================
-# 5. CATALOGO SECCIONES (Aquí se unifican R-02 y tu nuevo R-36)
+# 6. CATALOGO CHECKLIST NUMERADO (checklist de cumplimiento por categorias)
+# ============================================================================
+CATALOGO_CHECKLIST_NUMERADO = {
+    "R-03-B": {
+        "modulo": "CALIDAD",
+        "titulo_linea1": "Registro y BPM's de visitas",
+        "titulo_linea2": "o proveedores al área de producción (Incumplimiento)",
+        "edicion": "Edicion 04",
+        "fecha_edicion": "Marzo 2025",
+        "categorias": [
+            {
+                "nombre": "Condiciones de salud",
+                "items": [
+                    {"num": 1, "texto": "No presenta síntomas de enfermedades respiratorias"},
+                    {"num": 2, "texto": "No presenta lesiones en la piel o heridas descubiertas"},
+                    {"num": 3, "texto": "No refiere síntomas enfermedades gastrointestinales"},
+                    {"num": 4, "texto": "No síntomas de otras enfermedades (indicar cuál en ACCION TOMADA)"},
+                ],
+            },
+            {
+                "nombre": "Requisitos de higiene",
+                "items": [
+                    {"num": 5, "texto": "Lavado de manos"},
+                    {"num": 6, "texto": "Uñas cortas y limpias"},
+                    {"num": 7, "texto": "Sin barba ni bigote"},
+                    {"num": 8, "texto": "Cabello corto y/o recogido"},
+                    {"num": 9, "texto": "Uso adecuado del uniforme de protección"},
+                    {"num": 10, "texto": "No utilizar joyas (anillos, relojes, aretes, etc.)"},
+                    {"num": 11, "texto": "No ingresar celular"},
+                    {"num": 12, "texto": "No ingresar alimentos y medicamentos"},
+                ],
+            },
+            {
+                "nombre": "Uniforme",
+                "items": [
+                    {"num": 13, "texto": "Zapatos limpios y cerrados"},
+                    {"num": 14, "texto": "Uniforme limpio y completo"},
+                    {"num": 15, "texto": "Botones del uniforme asegurados"},
+                ],
+            },
+            {
+                "nombre": "Herramientas",
+                "items": [
+                    {"num": 16, "texto": "Kit de herramientas desinfectado y únicamente con los instrumentos de trabajo necesarios"},
+                ],
+            },
+        ],
+        "columnas_extra": [
+            {"nombre": "Accion tomada"},
+            {"nombre": "Firma evaluador"},
+            {"nombre": "Firma de verificacion"},
+        ],
+    }
+}
+
+# ============================================================================
+# 7. CATALOGO ITEMS NUMERADOS (grid semanal por item numerado, no por dia)
+# ============================================================================
+CATALOGO_ITEMS_NUMERADOS = {
+    "R-11": {
+        "modulo": "LIMPIEZA",
+        "titulo_linea1": "Registro de Limpieza de casilleros",
+        "titulo_linea2": "",
+        "edicion": "Edición 1",
+        "fecha_edicion": "Agosto 2024",
+        "frecuencia_llenado": "semanal",  # CONFIRMAR: el PDF dice "se llena una vez todas las semanas"
+        "items": [f"L{n}" for n in range(1, 26)],  # L1 ... L25
+        "campos_por_bloque": ["Fecha", "Observaciones", "Firma"],
+        "leyenda": {
+            "check": "Realizó la limpieza",
+            "x": "No realizó la limpieza",
+        },
+        "notas": [
+            "Limpieza: Marque con un (✔) si realizó la limpieza y con una (x) si no la realizó.",
+            "El registro se llena una vez todas las semanas.",
+        ],
+    }
+}
+
+# ============================================================================
+# 8. CATALOGO LIMPIEZA SEMANAL (grid por dia L,M,M,J,V,S con iconos)
+#    Se llenan POR DIA en el sistema, pero el PDF final se agrupa en bloques
+#    semanales IDENTICOS al formato original.
+# ============================================================================
+CATALOGO_LIMPIEZA_SEMANAL = {
+    "R-43": {
+        "modulo": "LIMPIEZA",
+        "titulo_linea1": "Registro de limpieza",
+        "titulo_linea2": "BODEGA SECA",
+        "edicion": "Edición 6",
+        "fecha_edicion": "Agosto 2026",
+        "ubicacion_fija": "Bodega Seca",
+        "responsable_fijo": "Domingo Vasquez",
+        "supervisor_fijo": "Ángel Reyes",
+        "frecuencia_llenado": "diaria",
+        "dias_bloque": ["L", "M", "M", "J", "V", "S"],  # orden EXACTO del PDF (6 dias, sin domingo)
+        "orden_columnas_header": ["Fecha", "Dia"],
+        "columnas": [
+            {"nombre": "Pisos", "codigo": "PI", "icono": "pisos_r43"},
+            {"nombre": "Paredes", "codigo": "PA", "icono": "paredes_r43"},
+            {"nombre": "Racks", "codigo": "RA", "icono": "racks_r43"},
+            {"nombre": "Tarimas", "codigo": "TA", "icono": "tarimas_r43"},
+        ],
+        "columnas_extra": [
+            {"nombre": "Firma responsable"},
+            {"nombre": "Firma supervisor"},
+            {"nombre": "Observaciones"},
+        ],
+        "notas": [
+            "Limpieza: Marque con un (✔) si realizó la limpieza y con una (x) si no la realizó.",
+            "Las Tarimas se deben de limpiar al menos 1 vez al mes.",
+        ],
+    },
+    "R-67": {
+        "modulo": "LIMPIEZA",
+        "titulo_linea1": "Registro de limpieza",
+        "titulo_linea2": "AREA DE LAVADO",
+        "edicion": "Edición 2",
+        "fecha_edicion": "Julio 2026",
+        "ubicacion_fija": "Area de Lavado",
+        "responsable_fijo": "Domingo Vasquez",
+        "supervisor_fijo": "",  # va en blanco en el PDF original
+        "frecuencia_llenado": "diaria",
+        "dias_bloque": ["L", "M", "M", "J", "V", "S"],
+        "orden_columnas_header": ["Dia", "Fecha"],  # OJO: orden invertido vs R-43
+        "columnas": [
+            {"nombre": "Tarimas", "codigo": "TA", "icono": "tarimas_r67"},          # CONFIRMAR nombre real
+            {"nombre": "Pala", "codigo": "PL", "icono": "pala_r67"},                # CONFIRMAR nombre real
+            {"nombre": "Canastas", "codigo": "CA", "icono": "canastas_r67"},        # CONFIRMAR nombre real
+            {"nombre": "Rejillas", "codigo": "RE", "icono": "rejillas_r67"},        # CONFIRMAR nombre real
+            {"nombre": "Basureros", "codigo": "BA", "icono": "basureros_r67"},
+        ],
+        "columnas_extra": [
+            {"nombre": "Firma responsable"},
+            {"nombre": "Firma supervisor"},
+            {"nombre": "Observaciones"},
+        ],
+        "notas": [
+            "Limpieza: Marque con un (✔) si cumple y con una (x) si no cumple.",
+            "Existencia: Marcar con un (✔) si cumple y con una (x) si no cumple.",
+        ],
+    },
+}
+
+# ============================================================================
+# 9. CATALOGO SECCIONES (Aquí se unifican R-02 y R-36)
 # ============================================================================
 CATALOGO_SECCIONES = {
     "R-02": {
@@ -92,157 +313,7 @@ CATALOGO_SECCIONES = {
         "edicion": "Edicion 8",
         "fecha_edicion": "Agosto 2026",
     },
-    
-    "R-05": {
-        "modulo": "PRODUCCION",
-        "titulo_linea1": "Registro de limpieza intermedia",
-        "titulo_linea2": "",
-        "edicion": "Edicion 1",
-        "fecha_edicion": "Septiembre 2024",
-        "ubicacion_opciones": ["CCF Embutidos", "CCF Quesos"],
-        "tiene_dia": False,
-        "tiene_hora": True,
-        "campo_extra_nombre": "Producto anterior / Producto nuevo",
-        "columnas": [
-            {"nombre": "Lavamanos", "codigo": "LV", "icono": "lavamanos_r05"},
-            {"nombre": "Tabla y cuchillos", "codigo": "TC", "icono": "tabla_cuchillos_r05"},
-            {"nombre": "Cortadora", "codigo": "CO", "icono": "cortadora_r05"},
-            {"nombre": "Selladora", "codigo": "SE", "icono": "selladora_r05"},
-            {"nombre": "Mesa de trabajo", "codigo": "MT", "icono": "mesa_trabajo_r05"},
-            {"nombre": "Equipo", "codigo": "EQ", "icono": "equipo_r05"},
-            {"nombre": "Basurero", "codigo": "BA", "icono": "basurero_r05"},
-            {"nombre": "Piso", "codigo": "PI", "icono": "piso_r05"},
-        ],
-    },
-    "R-43": {
-        "modulo": "LIMPIEZA",
-        "titulo_linea1": "Registro de limpieza",
-        "titulo_linea2": "BODEGA SECA",
-        "edicion": "Edicion 6",
-        "fecha_edicion": "Agosto 2026",
-        "ubicacion_opciones": ["Bodega Seca"],
-        "tiene_dia": True,
-        "tiene_hora": False,
-        "campo_extra_nombre": None,
-        "columnas": [
-            {"nombre": "Pisos", "codigo": "PI", "icono": "r43_pisos"},
-            {"nombre": "Paredes", "codigo": "PA", "icono": "r43_paredes"},
-            {"nombre": "Racks", "codigo": "RA", "icono": "r43_racks"},
-            {"nombre": "Tarimas", "codigo": "TA", "icono": "r43_tarimas"},
-        ],
-    },
-    "R-67": {
-        "modulo": "LIMPIEZA",
-        "titulo_linea1": "Registro de limpieza",
-        "titulo_linea2": "AREA DE LAVADO",
-        "edicion": "Edicion 2",
-        "fecha_edicion": "Julio 2026",
-        "ubicacion_opciones": ["Area de Lavado"],
-        "tiene_dia": True,
-        "tiene_hora": False,
-        "campo_extra_nombre": None,
-        "columnas": [
-            {"nombre": "Tarima", "codigo": "TA", "icono": "r67_tarima"},
-            {"nombre": "Banco", "codigo": "BN", "icono": "r67_banco"},
-            {"nombre": "Canasta", "codigo": "CA", "icono": "r67_canasta"},
-            {"nombre": "Piso", "codigo": "PI", "icono": "r67_piso"},
-            {"nombre": "Basurero", "codigo": "BA", "icono": "r67_basurero"},
-        ],
-    },
-    "R-27": {
-        "modulo": "LIMPIEZA",
-        "titulo_linea1": "Registro de Limpieza de areas",
-        "titulo_linea2": "COMEDOR",
-        "edicion": "Edicion 5",
-        "fecha_edicion": "septiembre 2025",
-        "ubicacion_opciones": ["Comedor AZ"],
-        "tiene_dia": True,
-        "tiene_hora": False,
-        "campo_extra_nombre": None,
-        "columnas": [
-            {"nombre": "Mesas", "codigo": "ME", "icono": "r27_mesas"},
-            {"nombre": "Estantes", "codigo": "ES", "icono": "r27_estantes"},
-            {"nombre": "Lavamanos", "codigo": "LV", "icono": "r27_lavamanos"},
-            {"nombre": "Piso", "codigo": "PI", "icono": "r27_piso"},
-            {"nombre": "Basurero", "codigo": "BA", "icono": "r27_basurero"},
-            {"nombre": "Ventana", "codigo": "VE", "icono": "r27_ventana"},
-            {"nombre": "Puerta", "codigo": "PU", "icono": "r27_puerta"},
-        ],
-    },
-}
 
-CATALOGO_MEDICION = {
-    "R-61": {
-        "modulo": "PRODUCCION",
-        "titulo_linea1": "Registro de Control de concentracion",
-        "titulo_linea2": "de productos desinfectantes",
-        "edicion": "Edicion 6",
-        "fecha_edicion": "Junio 2026",
-        "campos_extra": [],
-        "mediciones": [
-            {"etiqueta": "Ingreso pediluvio", "campos": [
-                {"nombre": "resultado_pediluvio", "etiqueta": "Resultado", "tipo": "numero"},
-                {"nombre": "test_pediluvio", "etiqueta": "Test", "tipo": "numero"},
-            ]},
-            {"etiqueta": "Atomizador", "campos": [
-                {"nombre": "resultado_atomizador", "etiqueta": "Resultado", "tipo": "numero"},
-                {"nombre": "test_atomizador", "etiqueta": "Test", "tipo": "numero"},
-            ]},
-        ],
-        "tiene_cumple": True,
-        "num_firmas": 1,
-        "nota": "Desinfectante a base de amonio quat (el resultado debe estar entre 400-600 ppm)",
-    },
-    "R-10": {
-        "modulo": "PRODUCCION",
-        "titulo_linea1": "Registro de",
-        "titulo_linea2": "Control de Temperatura",
-        "edicion": "Edicion 11",
-        "fecha_edicion": "Junio 2025",
-        "campos_extra": [
-            {"nombre": "cuarto_area", "etiqueta": "No. de Cuarto / area"},
-        ],
-        "mediciones": [
-            {"etiqueta": "7:30", "campos": [
-                {"nombre": "foto_730", "etiqueta": "Fotografía en Tiempo Real", "tipo": "imagen_camara", "obligatorio": True},
-                {"nombre": "obs_730", "etiqueta": "Observaciones", "tipo": "texto"},
-            ]},
-            {"etiqueta": "12:30", "campos": [
-                {"nombre": "foto_1230", "etiqueta": "Fotografía en Tiempo Real", "tipo": "imagen_camara", "obligatorio": True},
-                {"nombre": "obs_1230", "etiqueta": "Observaciones", "tipo": "texto"},
-            ]},
-            {"etiqueta": "15:30", "campos": [
-                {"nombre": "foto_1530", "etiqueta": "Fotografía en Tiempo Real", "tipo": "imagen_camara", "obligatorio": True},
-                {"nombre": "obs_1530", "etiqueta": "Observaciones", "tipo": "texto"},
-            ]},
-        ],
-        "tiene_cumple": False,
-        "num_firmas": 2,
-        "nota": "",
-    },
-    "R-01": {
-        "modulo": "CALIDAD",
-        "titulo_linea1": "Registro de control de cloro residual en",
-        "titulo_linea2": "agua",
-        "edicion": "Edicion 6",
-        "fecha_edicion": "Septiembre 2024",
-        "campos_extra": [],
-        "mediciones": [
-            {"etiqueta": "Ingreso produccion", "campos": [
-                {"nombre": "resultado_ingreso", "etiqueta": "Resultado", "tipo": "numero"},
-            ]},
-            {"etiqueta": "Lavamanos Queso", "campos": [
-                {"nombre": "resultado_lavamanos", "etiqueta": "Resultado", "tipo": "numero"},
-            ]},
-            {"etiqueta": "Lavadero Jamones", "campos": [
-                {"nombre": "resultado_lavadero", "etiqueta": "Resultado", "tipo": "numero"},
-            ]},
-        ],
-        "tiene_cumple": False,
-        "num_firmas": 2,
-        "nota": "El valor debe estar entre 0.5 y 1.0 ppm.",
-    },
-}
     "R-36": {
         "modulo": "PRODUCCION",
         "titulo_linea1": "Registro de control de limpieza",
@@ -269,14 +340,7 @@ CATALOGO_MEDICION = {
             {"nombre": "Ventana", "codigo": "VE", "icono": "ventana_r36"},
             {"nombre": "Puerta", "codigo": "PU", "icono": "puerta"},
             {"nombre": "Pediluvio", "codigo": "PL", "icono": "pediluvio"},
-            {"nombre": "Cepillo", "codigo": "CE", "icono": "cepillo"}
-        ]
-    }
-} # Asegúrate de que cierre correctamente el diccionario general
-
-MODULOS = ["PRODUCCION", "RUTA", "LIMPIEZA", "CALIDAD"]   
-DIAS_SEMANA = ["Lunes", "Martes", "Miercoles", "Jueves", "Viernes", "Sabado", "Domingo"]
-MESES_ES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio",
-            "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"]
-RESPONSABLE_LIMPIEZA_DEFECTO = "DOMINGO VAZQUEZ"
-SUPERVISOES_LIMPIEZA = ["Genesis Lopez", "Leandro Miranda", "Angel Reyes", "Estefany Pirir", "Sarai Balan"]
+            {"nombre": "Cepillo", "codigo": "CE", "icono": "cepillo"},
+        ],
+    },
+}

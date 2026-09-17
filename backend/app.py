@@ -6,13 +6,14 @@ import os
 import json
 from datetime import datetime
 from functools import wraps
-from flask import Flask, render_template, request, jsonify, redirect, url_for, session
+from flask import Flask, render_template, request, jsonify, redirect, url_for, session, send_from_directory
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash
 from config import config
 from models import db, Usuario, Formulario, Auditoria
 from catalogs import MODULOS, CATALOGO, CATALOGO_MEDICION, CATALOGO_TABLA, CATALOGO_PERSONAL, CATALOGO_SECCIONES
+import pdf_generator
 
 # Inicializar Flask
 app = Flask(__name__, 
@@ -160,13 +161,24 @@ def formulario(tipo, codigo):
             
             db.session.add(formulario_obj)
             db.session.commit()
+
+            # Generar el PDF del chequeo (si el tipo ya está soportado)
+            pdf_url = None
+            try:
+                pdf_url = pdf_generator.generar_pdf(codigo, tipo, entry, datos)
+                formulario_obj.pdf_url = pdf_url
+                db.session.commit()
+            except NotImplementedError as e:
+                # El tipo aún no tiene generador de PDF implementado
+                print(f"⚠️  {e}")
             
             registrar_auditoria('crear_formulario', 'formularios', formulario_obj.id)
             
             return jsonify({
                 'success': True,
-                'mensaje': 'Formulario guardado correctamente',
+                'mensaje': 'Formulario guardado correctamente' + ('' if pdf_url else ' (PDF pendiente de implementar para este tipo)'),
                 'formulario_id': formulario_obj.id,
+                'pdf_url': url_for('descargar_pdf', formulario_id=formulario_obj.id) if pdf_url else None,
                 'redirect': url_for('historial')
             })
         
@@ -183,6 +195,29 @@ def formulario(tipo, codigo):
     }
     
     return render_template(f'formularios/{tipo}.html', **contexto)
+
+# ============================================================================
+# DESCARGA DE PDF
+# ============================================================================
+
+@app.route('/descargar/<int:formulario_id>')
+@login_required
+def descargar_pdf(formulario_id):
+    """Descargar el PDF generado de un formulario guardado"""
+    formulario_obj = Formulario.query.get_or_404(formulario_id)
+
+    if not formulario_obj.pdf_url:
+        return jsonify({'error': 'Este formulario no tiene PDF generado'}), 404
+
+    # pdf_url guarda algo como "pdfs/R-12_20260917_203459.pdf"
+    directorio_static = os.path.join(app.static_folder)
+    carpeta, nombre_archivo = os.path.split(formulario_obj.pdf_url)
+
+    return send_from_directory(
+        os.path.join(app.root_path, 'static', carpeta),
+        nombre_archivo,
+        as_attachment=True
+    )
 
 # ============================================================================
 # HISTORIAL
@@ -279,5 +314,4 @@ if __name__ == '__main__':
     print("📝 Usa las credenciales de prueba mostradas arriba\n")
     
     app.run(debug=True, host='0.0.0.0', port=5000)
-
-
+    
