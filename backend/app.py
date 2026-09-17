@@ -1,5 +1,5 @@
 """
-Aplicación Flask para SQF Chequeos - Gestión de formularios en línea
+Aplicación Flask para AZ Chequeos - Gestión de formularios en línea
 """
 
 import os

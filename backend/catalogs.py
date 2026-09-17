@@ -1,4 +1,4 @@
-# Catálogos de formularios SQF
+# Catálogos de formularios AZ
 # Este archivo contiene toda la configuración de formularios
 
 CATALOGO = {
