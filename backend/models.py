@@ -16,7 +16,7 @@ class Usuario(UserMixin, db.Model):
     nombre_completo = db.Column(db.String(120), nullable=False)
     password_hash = db.Column(db.String(255), nullable=False)
     rol = db.Column(db.String(20), default='operario')  # admin, supervisor, operario
-    modulo = db.Column(db.String(20))  # PRODUCCION, RUTA, LIMPIEZA
+    modulo = db.Column(db.String(100))  # Uno o varios módulos separados por coma
     activo = db.Column(db.Boolean, default=True)
     fecha_creacion = db.Column(db.DateTime, default=ahora_guatemala)
     

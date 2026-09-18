@@ -31,9 +31,16 @@ class CanvasFirma {
         this.canvas.addEventListener('mouseout', () => this.stopDrawing());
         
         // Eventos táctiles para móviles
-        this.canvas.addEventListener('touchstart', (e) => this.startDrawing(e));
-        this.canvas.addEventListener('touchmove', (e) => this.draw(e));
+            this.canvas.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                this.startDrawing(e);
+            }, { passive: false });
+            this.canvas.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                this.draw(e);
+            }, { passive: false });
         this.canvas.addEventListener('touchend', () => this.stopDrawing());
+            this.canvas.addEventListener('touchcancel', () => this.stopDrawing());
     }
     
     startDrawing(e) {

@@ -188,6 +188,7 @@ canvas {
     border-radius: 4px;
     cursor: crosshair;
     background-color: white;
+    touch-action: none;
     display: block;
     margin-bottom: 0.5rem;
 }

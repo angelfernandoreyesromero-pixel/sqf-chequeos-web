@@ -7,7 +7,7 @@ CREATE TABLE usuarios (
     nombre_completo VARCHAR(120) NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
     rol VARCHAR(20) DEFAULT 'operario',
-    modulo VARCHAR(20),
+    modulo VARCHAR(100),
     activo BOOLEAN DEFAULT TRUE,
     fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );

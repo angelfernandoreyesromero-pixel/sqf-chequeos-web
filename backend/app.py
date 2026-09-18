@@ -72,6 +72,13 @@ def registrar_auditoria(accion, tabla, id_registro=None, cambios=None):
     db.session.add(auditoria)
     db.session.commit()
 
+
+def modulos_usuario(usuario):
+    """Devuelve los módulos asignados, admitiendo el formato antiguo y el múltiple."""
+    if usuario.rol == 'admin':
+        return set(MODULOS)
+    return {modulo.strip().upper() for modulo in (usuario.modulo or '').split(',') if modulo.strip()}
+
 # ============================================================================
 # RUTAS DE AUTENTICACIÓN
 # ============================================================================
@@ -117,17 +124,131 @@ def logout():
 @login_required
 def home():
     """Página principal después de login"""
-    return render_template('home.html', modulos=MODULOS)
+    return render_template('home.html', modulos=sorted(modulos_usuario(current_user)))
+
+
+@app.route('/usuarios', methods=['GET', 'POST'])
+@login_required
+def usuarios():
+    """Crear y consultar usuarios; disponible únicamente para administradores."""
+    if current_user.rol != 'admin':
+        return jsonify({'error': 'Solo un administrador puede gestionar usuarios'}), 403
+
+    error = None
+    if request.method == 'POST':
+        nombre = request.form.get('nombre_completo', '').strip()
+        username = request.form.get('username', '').strip()
+        email = request.form.get('email', '').strip().lower()
+        password = request.form.get('password', '')
+        rol = request.form.get('rol', 'operario').strip().lower()
+        modulos = [modulo.strip().upper() for modulo in request.form.getlist('modulos') if modulo.strip()]
+
+        if not nombre or not username or not email or not password:
+            error = 'Completa todos los campos obligatorios.'
+        elif len(password) < 6:
+            error = 'La contraseña debe tener al menos 6 caracteres.'
+        elif rol not in {'admin', 'supervisor', 'operario'}:
+            error = 'El rol seleccionado no es válido.'
+        elif any(modulo not in MODULOS for modulo in modulos):
+            error = 'El módulo seleccionado no es válido.'
+        elif Usuario.query.filter_by(username=username).first():
+            error = 'Ese nombre de usuario ya existe.'
+        elif Usuario.query.filter_by(email=email).first():
+            error = 'Ese correo ya está registrado.'
+        else:
+            nuevo_usuario = Usuario(
+                nombre_completo=nombre,
+                username=username,
+                email=email,
+                rol=rol,
+                modulo=','.join(dict.fromkeys(modulos)) or None,
+                activo=True,
+            )
+            nuevo_usuario.set_password(password)
+            db.session.add(nuevo_usuario)
+            db.session.commit()
+            registrar_auditoria('crear_usuario', 'usuarios', nuevo_usuario.id)
+            return redirect(url_for('usuarios'))
+
+    return render_template('usuarios.html', usuarios=Usuario.query.order_by(Usuario.nombre_completo).all(), error=error, modulos=MODULOS)
+
+
+@app.route('/usuarios/<int:usuario_id>/modulos', methods=['POST'])
+@login_required
+def actualizar_modulos_usuario(usuario_id):
+    """Actualiza módulos sin modificar contraseña ni registros históricos."""
+    if current_user.rol != 'admin':
+        return jsonify({'error': 'Solo un administrador puede gestionar usuarios'}), 403
+    usuario = Usuario.query.get_or_404(usuario_id)
+    modulos = [modulo.strip().upper() for modulo in request.form.getlist('modulos') if modulo.strip()]
+    if any(modulo not in MODULOS for modulo in modulos):
+        return jsonify({'error': 'El módulo seleccionado no es válido'}), 400
+    usuario.modulo = ','.join(dict.fromkeys(modulos)) or None
+    db.session.commit()
+    registrar_auditoria('actualizar_modulos_usuario', 'usuarios', usuario.id)
+    return redirect(url_for('usuarios'))
+
+
+@app.route('/usuarios/<int:usuario_id>/estado', methods=['POST'])
+@login_required
+def cambiar_estado_usuario(usuario_id):
+    """Activa o inactiva el acceso sin tocar formularios ni auditorías."""
+    if current_user.rol != 'admin':
+        return jsonify({'error': 'Solo un administrador puede gestionar usuarios'}), 403
+    usuario = Usuario.query.get_or_404(usuario_id)
+    if usuario.id == current_user.id:
+        return jsonify({'error': 'No puedes cambiar el estado de tu propio usuario'}), 400
+    usuario.activo = request.form.get('activo') == '1'
+    db.session.commit()
+    registrar_auditoria('activar_usuario' if usuario.activo else 'inactivar_usuario', 'usuarios', usuario.id)
+    return redirect(url_for('usuarios'))
+
+
+@app.route('/usuarios/<int:usuario_id>/eliminar', methods=['POST'])
+@login_required
+def eliminar_usuario(usuario_id):
+    """Elimina el acceso, conservando los registros históricos del usuario."""
+    if current_user.rol != 'admin':
+        return jsonify({'error': 'Solo un administrador puede gestionar usuarios'}), 403
+    usuario = Usuario.query.get_or_404(usuario_id)
+    if usuario.id == current_user.id:
+        return jsonify({'error': 'No puedes eliminar tu propio usuario'}), 400
+
+    # No se borra la fila: formularios y auditorías conservan su usuario_id.
+    usuario.activo = False
+    usuario.username = f'eliminado_{usuario.id}_{usuario.username}'[:80]
+    usuario.email = f'eliminado_{usuario.id}_{usuario.email}'[:120]
+    usuario.set_password(os.urandom(32).hex())
+    db.session.commit()
+    registrar_auditoria('eliminar_acceso_usuario', 'usuarios', usuario.id)
+    return redirect(url_for('usuarios'))
+
+
+@app.route('/usuarios/<int:usuario_id>/password', methods=['POST'])
+@login_required
+def cambiar_password_usuario(usuario_id):
+    """Permite al administrador establecer una nueva contraseña sin mostrar la anterior."""
+    if current_user.rol != 'admin':
+        return jsonify({'error': 'Solo un administrador puede gestionar usuarios'}), 403
+    usuario = Usuario.query.get_or_404(usuario_id)
+    password = request.form.get('password', '')
+    if len(password) < 6:
+        return jsonify({'error': 'La contraseña debe tener al menos 6 caracteres'}), 400
+    usuario.set_password(password)
+    db.session.commit()
+    registrar_auditoria('cambiar_password_usuario', 'usuarios', usuario.id)
+    return redirect(url_for('usuarios'))
 
 @app.route('/modulo/<modulo>')
 @login_required
 def seleccionar_modulo(modulo):
     """Seleccionar módulo y tipo de formulario"""
-    if modulo == 'CALIDAD':
-        return redirect(url_for('modulo_calidad'))
-        
     if modulo not in MODULOS:
         return jsonify({'error': 'Módulo no válido'}), 400
+    if modulo not in modulos_usuario(current_user):
+        return jsonify({'error': 'No tienes permiso para acceder a este módulo'}), 403
+    if modulo == 'CALIDAD':
+        return redirect(url_for('modulo_calidad'))
     
     formularios = {
         'grid': {cod: ent for cod, ent in CATALOGO.items() if ent.get('modulo') == modulo},
@@ -160,6 +281,8 @@ def formulario(tipo, codigo):
         return jsonify({'error': 'Formulario no encontrado'}), 404
     
     entry = catalogo_map[tipo][codigo]
+    if entry.get('modulo') not in modulos_usuario(current_user):
+        return jsonify({'error': 'No tienes permiso para acceder a este formulario'}), 403
 
     borrador = {}
     borrador_id = request.args.get('borrador', type=int)
@@ -347,7 +470,8 @@ def historial():
 
     consulta = Formulario.query
     if current_user.rol != 'admin':
-        consulta = consulta.filter_by(usuario_id=current_user.id)
+        permisos = modulos_usuario(current_user)
+        consulta = consulta.filter(Formulario.modulo.in_(permisos), Formulario.usuario_id == current_user.id)
 
     if anio:
         consulta = consulta.filter(db.func.strftime('%Y', Formulario.fecha_creacion) == str(anio))
@@ -507,6 +631,10 @@ def crear_usuarios_prueba():
 # ============================================================================
 @app.route('/modulo/calidad')
 def modulo_calidad():
+    if not current_user.is_authenticated:
+        return redirect(url_for('login'))
+    if 'CALIDAD' not in modulos_usuario(current_user):
+        return jsonify({'error': 'No tienes permiso para acceder a este módulo'}), 403
     formularios = {
         'grid': {cod: ent for cod, ent in CATALOGO.items() if ent.get('modulo') == 'CALIDAD'},
         'medicion': {cod: ent for cod, ent in CATALOGO_MEDICION.items() if ent.get('modulo') == 'CALIDAD'},

@@ -25,6 +25,7 @@ RUTAS_LOGO = (
 CARPETA_IMAGENES_CATALOGO = os.path.join(
     os.path.dirname(__file__), '..', 'frontend', 'static', 'img', 'catalogos'
 )
+CARPETA_STATIC = os.path.join(os.path.dirname(__file__), '..', 'frontend', 'static')
 RUTA_FUENTE_ESTADOS = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
 
 
@@ -310,7 +311,7 @@ def generar_pdf_r10(entry, codigo, datos, ruta_salida):
     """Genera R-10 incluyendo las fotografías tomadas en cada horario."""
     pdf = PDFBase(entry, codigo, orientation='P')
     ancho_pagina = pdf.w - 2 * pdf.l_margin
-    carpeta_static = os.path.join(os.path.dirname(__file__), 'static')
+    carpeta_static = CARPETA_STATIC
 
     pdf.set_font('Helvetica', '', 8)
     pdf.cell(ancho_pagina / 2, 6, f"Fecha: {_valor(datos, 'fecha')}")
@@ -319,12 +320,14 @@ def generar_pdf_r10(entry, codigo, datos, ruta_salida):
     pdf.ln(3)
 
     for indice, horario in enumerate(entry.get('horarios', [])):
-        if indice and pdf.get_y() > 220:
-            pdf.add_page()
         pdf.set_font('Helvetica', 'B', 9)
         pdf.cell(ancho_pagina, 7, f"Horario: {horario}", border=1, ln=1)
         pdf.set_font('Helvetica', '', 8)
-        pdf.cell(ancho_pagina / 2, 7, f"Temperatura: {_valor(datos, f'temperatura_{indice}', 'X')}", border=1)
+        temperatura = _valor(datos, f'temperatura_{indice}')
+        if not temperatura and _valor(datos, f'foto_{indice}'):
+            temperatura = 'Ver imagen'
+        temperatura = temperatura or 'X'
+        pdf.cell(ancho_pagina / 2, 7, f"Temperatura: {temperatura}", border=1)
         pdf.cell(ancho_pagina / 2, 7, f"Observaciones: {_valor(datos, f'observaciones_{indice}')}", border=1, ln=1)
 
         ruta_foto = _valor(datos, f'foto_{indice}')
@@ -334,8 +337,8 @@ def generar_pdf_r10(entry, codigo, datos, ruta_salida):
                 try:
                     with Image.open(ruta_absoluta) as imagen:
                         imagen_ancho, imagen_alto = imagen.size
-                    ancho_max = min(ancho_pagina, 150)
-                    alto_max = 95
+                    ancho_max = min(ancho_pagina, 105)
+                    alto_max = 42
                     escala = min(ancho_max / imagen_ancho, alto_max / imagen_alto)
                     ancho_foto = imagen_ancho * escala
                     alto_foto = imagen_alto * escala
@@ -348,9 +351,9 @@ def generar_pdf_r10(entry, codigo, datos, ruta_salida):
                 pdf.cell(ancho_pagina, 7, 'Fotografía no disponible', border=1, ln=1)
         else:
             pdf.cell(ancho_pagina, 7, 'Sin fotografía', border=1, ln=1)
-        pdf.ln(4)
+        pdf.ln(2)
 
-    y_firmas = pdf.get_y() + 5
+    y_firmas = pdf.get_y() + 2
     pdf.set_y(y_firmas)
     pdf.set_font('Helvetica', '', 8)
     mitad_pagina = ancho_pagina / 2
