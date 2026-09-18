@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+
+{% block title %}{{ codigo }} - {{ entry.titulo_linea1 }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <a href="javascript:history.back()" style="color: #6B4E71; text-decoration: none; font-weight: 600;">← Volver</a>
+    <h2>{{ entry.titulo_linea1 }}</h2>
+    {% if entry.titulo_linea2 %}<p>{{ entry.titulo_linea2 }}</p>{% endif %}
+    <small style="color: #999;">{{ entry.edicion }} - {{ entry.fecha_edicion }}</small>
+
+    {% if codigo == 'R-10' and borrador_id %}
+    <p style="padding: 0.75rem; background: #fff3cd; border: 1px solid #ffe69c;">Borrador abierto. Las fotos guardadas se conservarán.</p>
+    {% endif %}
+    <form id="formDiario" method="POST" enctype="multipart/form-data" novalidate style="margin-top: 2rem;">
+        <input type="hidden" name="borrador_id" value="{{ borrador_id or '' }}">
+        <div class="form-group">
+            <label>Fecha y hora del llenado</label>
+            <input type="text" name="fecha" value="{{ fecha_actual }}" readonly>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem;">
+            <div class="form-group">
+                <label>Responsable</label>
+                <input type="text" name="responsable" value="{{ borrador.get('responsable', usuario.nombre_completo) }}" required>
+            </div>
+            <div class="form-group">
+                <label>Supervisor</label>
+                <input type="text" name="supervisor" value="{{ borrador.get('supervisor', '') }}" required>
+            </div>
+        </div>
+
+        {% if entry.ubicacion_opciones %}
+        <div class="form-group">
+            <label>Ubicación</label>
+            <select name="ubicacion" required>
+                <option value="">Selecciona una ubicación</option>
+                {% for ubicacion in entry.ubicacion_opciones %}
+                <option value="{{ ubicacion }}">{{ ubicacion }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        {% endif %}
+
+        {% if entry.producto_label %}
+        <div class="form-group">
+            <label>{{ entry.producto_label }}</label>
+            <input type="text" name="producto" required>
+        </div>
+        {% endif %}
+        {% if codigo == 'R-01' %}
+        <h3>Registro de monitoreo</h3>
+        <div style="overflow-x: auto; margin: 1rem 0;">
+            <table style="width: 100%; min-width: 900px; border-collapse: collapse;">
+                <thead>
+                    <tr style="background: #F4F5F0;">
+                        <th style="padding: 0.5rem; border: 1px solid #ddd;">Fecha</th>
+                        <th style="padding: 0.5rem; border: 1px solid #ddd;">Punto de monitoreo</th>
+                        <th style="padding: 0.5rem; border: 1px solid #ddd;">Resultado*</th>
+                        <th style="padding: 0.5rem; border: 1px solid #ddd;">Firma responsable</th>
+                        <th style="padding: 0.5rem; border: 1px solid #ddd;">Vo.Bo. supervisor</th>
+                        <th style="padding: 0.5rem; border: 1px solid #ddd;">Observaciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for punto in entry.puntos_monitoreo %}
+                    <tr>
+                        <td style="padding: 0.5rem; border: 1px solid #ddd;">
+                            <input type="text" name="r01_{{ loop.index0 }}_fecha" value="{{ fecha_actual[:10] }}" readonly>
+                        </td>
+                        <td style="padding: 0.5rem; border: 1px solid #ddd;">{{ punto }}</td>
+                        <td style="padding: 0.5rem; border: 1px solid #ddd;">
+                            <input type="number" name="r01_{{ loop.index0 }}_resultado" step="0.01" min="0" max="10" required>
+                        </td>
+                        {% for firma in ['responsable', 'supervisor'] %}
+                        <td style="padding: 0.25rem; border: 1px solid #ddd;">
+                            <canvas id="r01_{{ loop.index0 }}_firma_{{ firma }}" data-firma data-form-field="r01_{{ loop.index0 }}_firma_{{ firma }}" width="150" height="55"></canvas>
+                            <button type="button" onclick="limpiarFirma('r01_{{ loop.index0 }}_firma_{{ firma }}')" class="btn btn-secondary">Limpiar</button>
+                        </td>
+                        {% endfor %}
+                        <td style="padding: 0.5rem; border: 1px solid #ddd;">
+                            <input type="text" name="r01_{{ loop.index0 }}_observaciones" placeholder="Observaciones">
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p><strong>Rango de referencia:</strong> 0.5 a 1.0 ppm</p>
+        {% else %}
+        <h3>Chequeos del día</h3>
+        {% if entry.horarios %}
+        {% for horario in entry.horarios %}
+        <div style="border: 1px solid #ddd; padding: 1rem; margin: 1rem 0; background: #F4F5F0;">
+            <h4>{{ horario }}</h4>
+            {% if codigo == 'R-10' %}
+            <label>Fotografía de la lectura de temperatura</label>
+            <button type="button" class="btn btn-primary btn-foto" data-indice="{{ loop.index0 }}">ABRIR CÁMARA Y TOMAR FOTO</button>
+            <div id="fotoEstado_{{ loop.index0 }}" style="margin-top: 0.5rem; color: #2F7D5C;">
+                {% if borrador.get('foto_' ~ loop.index0) %}Foto guardada anteriormente{% else %}Sin foto tomada{% endif %}
+            </div>
+            {% if borrador.get('foto_' ~ loop.index0) %}
+            <small>Foto guardada: <a href="{{ url_for('static', filename=borrador.get('foto_' ~ loop.index0)) }}" target="_blank">ver fotografía</a></small>
+            {% endif %}
+            {% if codigo != 'R-10' %}
+            <label>Temperatura</label>
+            <input type="number" step="0.1" name="temperatura_{{ loop.index0 }}" value="{{ borrador.get('temperatura_' ~ loop.index0, '') }}">
+            {% endif %}
+            {% endif %}
+            <label>Observaciones</label>
+            <input type="text" name="observaciones_{{ loop.index0 }}" value="{{ borrador.get('observaciones_' ~ loop.index0, '') }}">
+        </div>
+        {% endfor %}
+        {% else %}
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0.75rem; margin: 1rem 0;">
+            {% for campo in entry.campos %}
+            <label style="display: flex; gap: 0.6rem; align-items: center; padding: 0.75rem; border: 1px solid #ddd; background: #F4F5F0;">
+                <input type="checkbox" name="cumple_{{ loop.index0 }}" value="CUMPLE">
+                <span>{{ campo }}</span>
+            </label>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endif %}
+
+        {% if entry.rango %}<p><strong>Rango de referencia:</strong> {{ entry.rango }}</p>{% endif %}
+        <div class="form-group">
+            <label>Observaciones generales</label>
+            <textarea name="observaciones"></textarea>
+        </div>
+        {% if codigo != 'R-01' %}
+        <div class="form-group">
+            <label>Firma del responsable</label>
+            <canvas id="canvasFirmaResp" width="400" height="150" data-firma></canvas>
+            <button type="button" onclick="limpiarFirma('canvasFirmaResp')" class="btn btn-secondary">Limpiar firma</button>
+        </div>
+        <div class="form-group">
+            <label>Firma del supervisor</label>
+            <canvas id="canvasFirmaSup" width="400" height="150" data-firma></canvas>
+            <button type="button" onclick="limpiarFirma('canvasFirmaSup')" class="btn btn-secondary">Limpiar firma</button>
+        </div>
+        {% endif %}
+        {% if codigo == 'R-10' %}
+        <button type="button" id="guardarBorrador" class="btn btn-secondary">GUARDAR BORRADOR</button>
+        {% endif %}
+        <button type="submit" class="btn btn-primary btn-block">{% if codigo == 'R-10' %}FINALIZAR REGISTRO{% else %}GUARDAR CHEQUEO DIARIO{% endif %}</button>
+    </form>
+</div>
+
+{% if codigo == 'R-10' %}
+<div id="camaraModal" style="display: none; position: fixed; inset: 0; z-index: 10; background: rgba(0,0,0,0.85); padding: 2rem;">
+    <div style="max-width: 640px; margin: 0 auto; background: white; padding: 1rem; border-radius: 6px;">
+        <video id="vistaCamara" autoplay playsinline style="width: 100%; background: #111;"></video>
+        <canvas id="capturaCamara" style="display: none;"></canvas>
+        <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
+            <button type="button" id="capturarFoto" class="btn btn-primary">CAPTURAR FOTO</button>
+            <button type="button" id="cerrarCamara" class="btn btn-secondary">CERRAR CÁMARA</button>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<script>
+function limpiarFirma(canvasId) {
+    const canvas = document.getElementById(canvasId);
+    canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+}
+
+async function enviarFormularioDiario(accion) {
+    try {
+        const form = document.getElementById('formDiario');
+        const formData = new FormData(form);
+        formData.set('accion', accion);
+        if ('{{ codigo }}' === 'R-10') {
+            Object.entries(fotosCapturadas).forEach(([indice, foto]) => {
+                formData.append(`foto_${indice}`, foto, `r10_${indice}.jpg`);
+            });
+        }
+        if (accion !== 'borrador') agregarFirmasAlFormulario(formData);
+        const response = await fetch('{{ url_for("formulario", tipo="diario", codigo=codigo) }}', { method: 'POST', body: formData });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Error al guardar');
+        mostrarAlerta('success', data.mensaje || 'Formulario guardado correctamente');
+        setTimeout(() => window.location.href = data.redirect, 900);
+    } catch (error) {
+        mostrarAlerta('danger', `No se pudo guardar: ${error.message}`);
+    }
+}
+
+document.getElementById('formDiario').addEventListener('submit', async function(event) {
+    event.preventDefault();
+    await enviarFormularioDiario('finalizar');
+});
+const botonBorrador = document.getElementById('guardarBorrador');
+if (botonBorrador) botonBorrador.addEventListener('click', () => enviarFormularioDiario('borrador'));
+
+const fotosCapturadas = {};
+let indiceCamara = null;
+let streamCamara = null;
+const modalCamara = document.getElementById('camaraModal');
+const vistaCamara = document.getElementById('vistaCamara');
+const capturaCamara = document.getElementById('capturaCamara');
+
+document.querySelectorAll('.btn-foto').forEach((boton) => {
+    boton.addEventListener('click', async () => {
+        indiceCamara = boton.dataset.indice;
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            mostrarAlerta('danger', 'Este navegador no permite acceder a la cámara.');
+            return;
+        }
+        try {
+            streamCamara = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: { ideal: 'environment' } },
+                audio: false
+            });
+            vistaCamara.srcObject = streamCamara;
+            modalCamara.style.display = 'block';
+        } catch (error) {
+            mostrarAlerta('danger', 'No se pudo abrir la cámara. Debes conceder permiso de cámara.');
+        }
+    });
+});
+
+function cerrarCamara() {
+    if (streamCamara) streamCamara.getTracks().forEach((track) => track.stop());
+    streamCamara = null;
+    vistaCamara.srcObject = null;
+    modalCamara.style.display = 'none';
+}
+
+document.getElementById('capturarFoto')?.addEventListener('click', () => {
+    capturaCamara.width = vistaCamara.videoWidth;
+    capturaCamara.height = vistaCamara.videoHeight;
+    if (!capturaCamara.width || !capturaCamara.height) {
+        mostrarAlerta('danger', 'La cámara todavía no está lista. Espera un momento y vuelve a capturar.');
+        return;
+    }
+    capturaCamara.getContext('2d').drawImage(vistaCamara, 0, 0);
+    capturaCamara.toBlob((foto) => {
+        fotosCapturadas[indiceCamara] = foto;
+        document.getElementById(`fotoEstado_${indiceCamara}`).textContent = 'Foto tomada en tiempo real';
+        cerrarCamara();
+    }, 'image/jpeg', 0.9);
+});
+document.getElementById('cerrarCamara')?.addEventListener('click', cerrarCamara);
+</script>
+{% endblock %}

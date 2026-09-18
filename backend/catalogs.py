@@ -23,14 +23,14 @@ CATALOGO = {
         "edicion": "Edicion 7",
         "fecha_edicion": "Septiembre 2025",
         "columnas": [
-            {"nombre": "Papel toalla", "codigo": "PT", "icono": "papel_toalla"},
-            {"nombre": "Jabon liquido", "codigo": "JL", "icono": "jabon_liquido"},
-            {"nombre": "Papel higienico", "codigo": "PH", "icono": "papel_higienico"},
-            {"nombre": "Inodoro", "codigo": "IN", "icono": "inodoro"},
-            {"nombre": "Lavamanos", "codigo": "LV", "icono": "lavamanos"},
-            {"nombre": "Pared / Ducha", "codigo": "PD", "icono": "pared_ducha"},
-            {"nombre": "Basurero", "codigo": "BA", "icono": "basurero"},
-            {"nombre": "Ventana", "codigo": "VE", "icono": "ventana"},
+            {"nombre": "Papel toalla", "codigo": "PT", "icono": "papel_toalla_r41"},
+            {"nombre": "Jabon liquido", "codigo": "JL", "icono": "jabon_liquido_r41"},
+            {"nombre": "Papel higienico", "codigo": "PH", "icono": "papel_higienico_r41"},
+            {"nombre": "Inodoro", "codigo": "IN", "icono": "inodoro_r41"},
+            {"nombre": "Lavamanos", "codigo": "LV", "icono": "lavamanos_r41"},
+            {"nombre": "Pared / Ducha", "codigo": "PD", "icono": "pared_ducha_r41"},
+            {"nombre": "Basurero", "codigo": "BA", "icono": "basurero_r41"},
+            {"nombre": "Ventana", "codigo": "VE", "icono": "ventana_r41"},
         ],
     },
 }
@@ -40,11 +40,23 @@ CATALOGO = {
 # ============================================================================
 CATALOGO_MEDICION = {
     "R-61": {
-        "modulo": "PRODUCCION",
+        "modulo": "CALIDAD",
         "titulo_linea1": "Registro de Control de concentracion",
         "titulo_linea2": "de productos desinfectantes",
         "edicion": "Edicion 6",
         "fecha_edicion": "Junio 2026",
+        "campos": [
+            "Fecha",
+            "Verificacion",
+            "Resultado ingreso previo",
+            "Resultado atomizador",
+            "Cumple (si/no)",
+            "Observaciones",
+        ],
+        "notas": [
+            "El registro se llena una vez por semana.",
+            "Verificar que la concentracion cumpla con el rango establecido.",
+        ],
     },
 }
 
@@ -100,7 +112,7 @@ CATALOGO_MONITOREO = {
 # ============================================================================
 CATALOGO_PERSONAL = {
     "R-12": {
-        "modulo": "PRODUCCION",
+        "modulo": "CALIDAD",
         "titulo_linea1": "Registro de BPM's de personal",
         "titulo_linea2": "",
         "edicion": "Edicion 06",
@@ -142,17 +154,18 @@ CATALOGO_PERSONAL = {
         "titulo_linea2": "o proveedores al área de producción",
         "edicion": "Edición 04",
         "fecha_edicion": "Marzo 2025",
+        "filas": 5,
         "columnas": [
-            {"nombre": "DPI"},
-            {"nombre": "Nombre completo"},
-            {"nombre": "Empresa y/o institución"},
-            {"nombre": "Herramientas (SI/NO)"},
-            {"nombre": "Cantidad de herramientas"},
-            {"nombre": "Objetivo de la visita"},
-            {"nombre": "Hora entrada"},
-            {"nombre": "Hora salida"},
-            {"nombre": "Firma"},
-            {"nombre": "Firma de enterado"},
+            {"nombre": "DPI", "codigo": "dpi"},
+            {"nombre": "Nombre completo", "codigo": "nombre"},
+            {"nombre": "Empresa y/o institución", "codigo": "empresa"},
+            {"nombre": "Herramientas (SI/NO)", "codigo": "herramientas"},
+            {"nombre": "Cantidad de herramientas", "codigo": "cantidad"},
+            {"nombre": "Objetivo de la visita", "codigo": "objetivo"},
+            {"nombre": "Hora entrada", "codigo": "hora_entrada"},
+            {"nombre": "Hora salida", "codigo": "hora_salida"},
+            {"nombre": "Firma", "codigo": "firma"},
+            {"nombre": "Firma de enterado", "codigo": "firma_enterado"},
         ],
     }
 }
@@ -285,7 +298,7 @@ CATALOGO_LIMPIEZA_SEMANAL = {
         "orden_columnas_header": ["Dia", "Fecha"],  # OJO: orden invertido vs R-43
         "columnas": [
             {"nombre": "Tarimas", "codigo": "TA", "icono": "tarimas_r67"},          # CONFIRMAR nombre real
-            {"nombre": "Pala", "codigo": "PL", "icono": "pala_r67"},                # CONFIRMAR nombre real
+            {"nombre": "Pila", "codigo": "PL", "icono": "r67_img_03"},
             {"nombre": "Canastas", "codigo": "CA", "icono": "canastas_r67"},        # CONFIRMAR nombre real
             {"nombre": "Rejillas", "codigo": "RE", "icono": "rejillas_r67"},        # CONFIRMAR nombre real
             {"nombre": "Basureros", "codigo": "BA", "icono": "basureros_r67"},
@@ -307,11 +320,69 @@ CATALOGO_LIMPIEZA_SEMANAL = {
 # ============================================================================
 CATALOGO_SECCIONES = {
     "R-02": {
-        "modulo": "PRODUCCION",
+        "modulo": "CALIDAD",
         "titulo_linea1": "Registro de inspeccion",
         "titulo_linea2": "preoperativa",
         "edicion": "Edicion 8",
         "fecha_edicion": "Agosto 2026",
+        "secciones_r02": [
+            {"nombre": "QUÍMICOS", "aspectos": [
+                "El dosificador de químicos cuenta con suficiente producto.",
+                "El dosificador se encuentra funcionando con normalidad.",
+                "Los productos químicos de limpieza están resguardados, almacenados correctamente e identificados.",
+                "No se encuentra producto no autorizado.",
+            ]},
+            {"nombre": "INSTALACIONES Y SUMINISTROS", "aspectos": [
+                "Área de despacho libre de residuos o contaminantes.",
+                "Baños limpios y ordenados; espejos, ventanas y acrílicos para registros en buen estado.",
+                "Ventanas y puerta trasera cerradas.", "Lámpara UV funcionando.",
+                "Dosificador de químicos en buen estado.", "Cortinas plásticas limpias.",
+                "Dispensadores de jabón y alcohol gel con suficiente producto.",
+                "Dispensadores de jabón y alcohol gel en buen estado.",
+                "Toallas de papel para secado de manos o secador en buen estado.",
+                "Estaciones de lavado de manos y lavatrastos en buen estado.",
+                "Lámparas de corte, empaque, bodegas refrigeradas, alistamiento y despacho en buen estado.",
+                "Botes de basura limpios.", "Botes de basura en buen estado y ubicados en áreas de proceso.",
+                "Cuartos fríos funcionando con regularidad y temperatura establecida.",
+                "Ecofiltro en buen estado.", "Puertas de ingreso, elevador y botiquín en buen estado.",
+                "Cobertura acrílica de estación de manguera contra incendios en buen estado.",
+                "Ventana de persiana en buen estado.", "Acrílicos de registros en buen estado.",
+            ]},
+            {"nombre": "ALISTAMIENTO", "aspectos": [
+                "Pisos limpios.", "Pisos en buen estado.", "Drenajes limpios y en buen estado.",
+                "Mesas limpias y ordenadas.", "Equipo en buen estado.", "Cajillas del color del área (azul).",
+            ]},
+            {"nombre": "CF01", "aspectos": [
+                "Piso en buen estado.", "Pisos limpios.", "Producto ordenado.", "Producto identificado.",
+                "Cajilla de arrastre cuando aplica.", "No hay producto abierto almacenado.",
+                "Estantes y cajillas en buen estado.",
+            ]},
+            {"nombre": "ÁREA DE CORTE Y EMPAQUE DE QUESOS", "aspectos": [
+                "Piso en buen estado.", "Limpieza y balanzas.", "Pisos limpios.", "Drenajes limpios.",
+                "Mesas en buen estado.", "Mesas limpias.", "Equipo y utensilios ordenados.",
+                "Cuchillos íntegros.", "Tablas limpias.", "Selladora Multivac limpia y en buen estado.",
+                "Ausencia de plásticos sobre mesas o termoformadoras.",
+            ]},
+            {"nombre": "ÁREA DE CORTE Y EMPAQUE EMBUTIDOS Y JAMONES", "aspectos": [
+                "Piso en buen estado.", "Limpieza de balanzas.", "Pisos limpios.", "Drenajes limpios.",
+                "Mesas en buen estado.", "Mesas limpias.", "Equipo y utensilios ordenados.",
+                "Cuchillos íntegros.", "Bizerba en buen estado.", "Bizerba y piezas limpias.",
+                "Cortadoras manuales en buen estado.", "Cortadoras manuales limpias.", "Discos íntegros.",
+                "Termoformadora en buen estado.", "Termoformadora limpia.", "Ausencia de equipos descompuestos.",
+                "Muebles ordenados.", "Ausencia de plásticos.", "Acrílicos de registros en buen estado.",
+                "Termómetros en buen estado.",
+            ]},
+            {"nombre": "CF02", "aspectos": [
+                "Piso en buen estado.", "Pisos limpios.", "Estanterías en buen estado.",
+                "Producto ordenado y rotulado.", "Integridad del producto.",
+                "Estibas rotuladas con advertencia de alérgeno.",
+            ]},
+            {"nombre": "CF03", "aspectos": [
+                "Piso en buen estado.", "Pisos limpios.", "Estanterías en buen estado.",
+                "Producto ordenado y rotulado.", "Integridad del producto.",
+                "Estibas rotuladas con advertencia de alérgeno.",
+            ]},
+        ],
     },
 
     "R-36": {
@@ -322,25 +393,110 @@ CATALOGO_SECCIONES = {
         "fecha_edicion": "Septiembre 2025",
         "ubicacion_opciones": ["CCF Embutidos", "CCF Quesos", "Alistamiento"],
         "columnas": [
-            {"nombre": "Dispensador de toalla", "codigo": "DT", "icono": "dispensador_toalla"},
-            {"nombre": "Papel toalla (rollo)", "codigo": "PT", "icono": "papel_toalla_rollo"},
-            {"nombre": "Alcohol gel", "codigo": "AG", "icono": "alcohol_gel"},
-            {"nombre": "Lavado de manos", "codigo": "LM", "icono": "lavado_manos"},
-            {"nombre": "Lavamanos", "codigo": "LV", "icono": "lavamanos_r36"},
-            {"nombre": "Tabla y cuchillos", "codigo": "TC", "icono": "tabla_cuchillos"},
-            {"nombre": "Cortadora", "codigo": "CO", "icono": "cortadora"},
-            {"nombre": "Selladora", "codigo": "SE", "icono": "selladora"},
-            {"nombre": "Mesa de trabajo", "codigo": "MT", "icono": "mesa_trabajo"},
+            {"nombre": "Dispensador de toalla", "codigo": "DT", "icono": "dispensador_toalla_r36"},
+            {"nombre": "Papel toalla (rollo)", "codigo": "PT", "icono": "papel_toalla_rollo_r36"},
+            {"nombre": "Alcohol gel", "codigo": "AG", "icono": "alcohol_gel_r36"},
+            {"nombre": "Lavado de manos", "codigo": "LM", "icono": "tabla_cuchillos_r36"},
+            {"nombre": "Lavamanos", "codigo": "LV", "icono": "lavado_manos_r36"},
+            {"nombre": "Tabla y cuchillos", "codigo": "TC", "icono": "lavamanos_r36"},
+            {"nombre": "Cortadora", "codigo": "CO", "icono": "cortadora_r36"},
+            {"nombre": "Selladora", "codigo": "SE", "icono": "selladora_r36"},
+            {"nombre": "Mesa de trabajo", "codigo": "MT", "icono": "mesa_trabajo_r36"},
             {"nombre": "Equipo", "codigo": "EQ", "icono": "equipo_r36"},
             {"nombre": "Basurero", "codigo": "BA", "icono": "basurero_r36"},
-            {"nombre": "Piso", "codigo": "PI", "icono": "piso"},
-            {"nombre": "Pared", "codigo": "PA", "icono": "pared"},
-            {"nombre": "Cortina plastica", "codigo": "CP", "icono": "cortina_plastica"},
-            {"nombre": "Techo", "codigo": "TE", "icono": "techo"},
+            {"nombre": "Piso", "codigo": "PI", "icono": "piso_r36"},
+            {"nombre": "Pared", "codigo": "PA", "icono": "pared_r36"},
+            {"nombre": "Cortina plastica", "codigo": "CP", "icono": "cortina_plastica_r36"},
+            {"nombre": "Techo", "codigo": "TE", "icono": "techo_r36"},
             {"nombre": "Ventana", "codigo": "VE", "icono": "ventana_r36"},
-            {"nombre": "Puerta", "codigo": "PU", "icono": "puerta"},
-            {"nombre": "Pediluvio", "codigo": "PL", "icono": "pediluvio"},
-            {"nombre": "Cepillo", "codigo": "CE", "icono": "cepillo"},
+            {"nombre": "Puerta", "codigo": "PU", "icono": "puerta_r36"},
+            {"nombre": "Pediluvio", "codigo": "PL", "icono": "pediluvio_r36"},
+            {"nombre": "Cepillo", "codigo": "CE", "icono": "cepillo_r36"},
         ],
+    },
+}
+
+# Formularios diarios pendientes de conexión con los formatos existentes.
+# Aunque algunos PDF originales son semanales o mensuales, aquí se registran
+# como un chequeo independiente por cada día de llenado.
+CATALOGO_DIARIO = {
+    "R-01": {
+        "modulo": "CALIDAD",
+        "titulo_linea1": "Registro de control de cloro residual en agua",
+        "titulo_linea2": "Puntos de monitoreo",
+        "edicion": "Edición 6",
+        "fecha_edicion": "Septiembre 2024",
+        "puntos_monitoreo": [
+            "Ingreso producción",
+            "Lavamanos Queso",
+            "Lavadero Jamones",
+        ],
+        "campos": ["Ingreso producción", "Lavamanos Queso", "Lavadero Jamones"],
+        "unidad": "ppm",
+        "rango": "0.5 a 1.0 ppm",
+    },
+    "R-05": {
+        "modulo": "PRODUCCION",
+        "titulo_linea1": "Registro de limpieza intermedia",
+        "titulo_linea2": "CCF Embutidos / CCF Quesos",
+        "edicion": "Edición 1",
+        "fecha_edicion": "Septiembre 2024",
+        "ubicacion_opciones": ["CCF Embutidos", "CCF Quesos"],
+        "producto_label": "Producto nuevo",
+        "campos": ["Lavamanos", "Tabla y cuchillos", "Cortadora", "Selladora", "Mesa de trabajo", "Equipo", "Basurero", "Pisos"],
+        "iconos": ["r05_img_01", "r05_img_05", "r05_img_06", "r05_img_07", "r05_img_08", "r05_img_03", "r05_img_02", "r05_img_04"],
+    },
+    "R-10": {
+        "modulo": "PRODUCCION",
+        "titulo_linea1": "Registro de control de temperatura",
+        "titulo_linea2": "Cuartos fríos y áreas de proceso",
+        "edicion": "Edición 11",
+        "fecha_edicion": "Junio 2025",
+        "campos": ["Temperatura", "Observaciones"],
+        "horarios": ["07:30", "12:30", "15:30"],
+    },
+    "R-11": {
+        "modulo": "CALIDAD",
+        "titulo_linea1": "Registro de limpieza de casilleros",
+        "titulo_linea2": "Chequeo diario",
+        "edicion": "Edición 1",
+        "fecha_edicion": "Agosto 2024",
+        "campos": [f"L{numero}" for numero in range(1, 26)],
+    },
+    "R-27": {
+        "modulo": "LIMPIEZA",
+        "titulo_linea1": "Registro de limpieza de áreas",
+        "titulo_linea2": "Comedor",
+        "edicion": "Edición 5",
+        "fecha_edicion": "Septiembre 2025",
+        "campos": ["Mesas", "Paredes", "Lavaplatos", "Pisos", "Basureros", "Ventanas", "Puertas"],
+        "iconos": ["r27_img_03", "r27_img_06", "r27_img_07", "r27_img_02", "r27_img_01", "r27_img_04", "r27_img_05"],
+    },
+    "R-38": {
+        "modulo": "RUTA",
+        "titulo_linea1": "Registro de limpieza",
+        "titulo_linea2": "Área de alistamiento, vehículos refrigerados y hieleras",
+        "edicion": "Edición 7",
+        "fecha_edicion": "Febrero 2024",
+        "campos": ["C-442 BQJ", "C-603 BVF", "Hieleras"],
+        "iconos": ["r38_img_01", "r38_img_01", "r38_img_02"],
+    },
+    "R-43": {
+        "modulo": "LIMPIEZA",
+        "titulo_linea1": "Registro de limpieza",
+        "titulo_linea2": "Bodega seca",
+        "edicion": "Edición 6",
+        "fecha_edicion": "Agosto 2026",
+        "campos": ["Pisos", "Paredes", "Racks", "Tarimas"],
+        "iconos": ["r43_img_01", "r43_img_02", "r43_img_03", "r43_img_04"],
+    },
+    "R-67": {
+        "modulo": "LIMPIEZA",
+        "titulo_linea1": "Registro de limpieza",
+        "titulo_linea2": "Área de lavado",
+        "edicion": "Edición 2",
+        "fecha_edicion": "Julio 2026",
+        "campos": ["Tarimas", "Pila", "Canastas", "Rejillas", "Basureros"],
+        "iconos": ["r67_img_04", "r67_img_03", "r67_img_05", "r67_img_02", "r67_img_01"],
     },
 }

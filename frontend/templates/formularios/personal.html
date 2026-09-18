@@ -22,13 +22,20 @@
             <input type="text" name="responsable" value="{{ usuario.nombre_completo }}" required>
         </div>
 
+        <div class="form-group">
+            <label>Supervisor</label>
+            <input type="text" name="supervisor" placeholder="Selecciona supervisor" required>
+        </div>
+
         <h3 style="margin-top: 2rem;">Evaluación de Personal:</h3>
 
         <div style="overflow-x: auto; margin-bottom: 1.5rem;">
         <table class="tabla-personal" style="border-collapse: collapse; width: 100%; min-width: 900px;">
             <thead>
                 <tr style="background: #F4F5F0;">
+                    {% if not entry.get('filas') %}
                     <th style="padding: 0.5rem; border: 1px solid #ddd; text-align: left;">Nombre</th>
+                    {% endif %}
                     {% for columna in entry.columnas %}
                     <th style="padding: 0.5rem; border: 1px solid #ddd; text-align: center; min-width: 110px;">{{ columna.nombre }}</th>
                     {% endfor %}
@@ -36,30 +43,48 @@
                 </tr>
             </thead>
             <tbody>
-                {% for persona in entry.personal_fijo %}
+                {% for person_index in range(entry.get('filas', entry.personal_fijo|length)) %}
                 <tr>
+                    {% if not entry.get('filas') %}
                     <td style="padding: 0.5rem; border: 1px solid #ddd; font-weight: 600;">
-                        {{ persona }}
-                        <input type="hidden" name="persona_{{ loop.index }}_nombre" value="{{ persona }}">
+                        {% if entry.get('filas') %}
+                        <input type="text" name="persona_{{ person_index }}_nombre" placeholder="Nombre">
+                        {% else %}
+                        {{ entry.personal_fijo[person_index] }}
+                        <input type="hidden" name="persona_{{ person_index }}_nombre" value="{{ entry.personal_fijo[person_index] }}">
+                        {% endif %}
                     </td>
+                        {% endif %}
                     {% for columna in entry.columnas %}
                     <td style="padding: 0.5rem; border: 1px solid #ddd; text-align: center;">
-                        <select name="persona_{{ loop.index0 }}_{{ columna.codigo }}" style="padding: 0.25rem;">
+                        {% if entry.get('filas') %}
+                            {% if columna.codigo in ['firma', 'firma_enterado'] %}
+                            <canvas id="firma_{{ person_index }}_{{ columna.codigo }}" data-firma data-form-field="persona_{{ person_index }}_{{ columna.codigo }}" width="110" height="45"></canvas>
+                            <button type="button" onclick="limpiarFirma('firma_{{ person_index }}_{{ columna.codigo }}')" class="btn btn-secondary">Limpiar</button>
+                            {% else %}
+                            <input type="text" name="persona_{{ person_index }}_{{ columna.codigo }}" placeholder="{{ columna.nombre }}">
+                            {% endif %}
+                        {% else %}
+                        <select name="persona_{{ person_index }}_{{ columna.codigo }}" style="padding: 0.25rem;">
                             <option value="CUMPLE">✓ Cumple</option>
-                            <option value="NO CUMPLE">✗ No cumple</option>
-                            <option value="N/A">N/A</option>
+                            <option value="NO CUMPLE">X No cumple</option>
+                            <option value="N/C">N/C</option>
                         </select>
+                        {% endif %}
                     </td>
                     {% endfor %}
+                    {% if not entry.get('filas') %}
                     <td style="padding: 0.5rem; border: 1px solid #ddd;">
-                        <input type="text" name="persona_{{ loop.index0 }}_observaciones" placeholder="Observaciones">
+                        <input type="text" name="persona_{{ person_index }}_observaciones" placeholder="Observaciones">
                     </td>
+                    {% endif %}
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
         </div>
 
+        {% if not entry.get('filas') %}
         <div class="form-group" style="margin-top: 1.5rem;">
             <label>Firma de responsable</label>
             <canvas id="canvasFirmaResp" width="400" height="150" data-firma></canvas>
@@ -71,6 +96,7 @@
             <canvas id="canvasFirmaVer" width="400" height="150" data-firma></canvas>
             <button type="button" onclick="limpiarFirma('canvasFirmaVer')" class="btn btn-secondary">Limpiar firma</button>
         </div>
+        {% endif %}
 
         <button type="submit" class="btn btn-primary btn-block" style="margin-top: 2rem;">GUARDAR CHEQUEO</button>
     </form>
@@ -87,6 +113,7 @@ function limpiarFirma(canvasId) {
 document.getElementById('formPersonal').addEventListener('submit', async function(e) {
     e.preventDefault();
     const formData = new FormData(this);
+    agregarFirmasAlFormulario(formData);
 
     try {
         const response = await fetch('{{ url_for("formulario", tipo="personal", codigo=codigo) }}', {

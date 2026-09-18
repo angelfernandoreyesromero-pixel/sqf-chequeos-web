@@ -4,15 +4,18 @@
 
 {% block content %}
 <div class="container">
-    <a href="javascript:history.back()" style="color: #6B4E71; text-decoration: none; font-weight: 600;">← Volver</a>
-    
     <h2>{{ entry.titulo_linea1 }} {{ entry.titulo_linea2 }}</h2>
     <small style="color: #999;">{{ entry.edicion }} - {{ entry.fecha_edicion }}</small>
     
     <form id="formMedicion" method="POST" style="margin-top: 2rem;">
         <div class="form-group">
             <label>Mes</label>
-            <input type="text" name="mes" value="Septiembre" readonly>
+            <input type="text" name="mes" value="{{ mes_actual }}" readonly>
+        </div>
+
+        <div class="form-group">
+            <label>Año</label>
+            <input type="text" name="anio" value="{{ fecha_actual[6:10] }}" readonly>
         </div>
         
         <div class="form-group">
@@ -23,6 +26,35 @@
         <div class="form-group">
             <label>Supervisor</label>
             <input type="text" name="supervisor" placeholder="Selecciona supervisor" required>
+        </div>
+
+        <div class="form-group">
+            <label>Fecha de medición</label>
+            <input type="date" name="fecha_medicion" value="{{ fecha_medicion_actual }}" readonly required>
+        </div>
+
+        <div class="form-group">
+            <label>Verificación</label>
+            <input type="text" name="verificacion" required>
+        </div>
+
+        <div class="form-group">
+            <label>Resultado ingreso previo</label>
+            <input type="text" name="resultado_ingreso_previo" required>
+        </div>
+
+        <div class="form-group">
+            <label>Resultado atomizador</label>
+            <input type="text" name="resultado_atomizador" required>
+        </div>
+
+        <div class="form-group">
+            <label>Cumple (sí/no)</label>
+            <select name="cumple" required>
+                <option value="">Selecciona una opción</option>
+                <option value="SI">Sí</option>
+                <option value="NO">No</option>
+            </select>
         </div>
         
         <div class="form-group">
@@ -57,6 +89,7 @@ function limpiarFirma(canvasId) {
 document.getElementById('formMedicion').addEventListener('submit', async function(e) {
     e.preventDefault();
     const formData = new FormData(this);
+    agregarFirmasAlFormulario(formData);
     
     try {
         const response = await fetch('{{ url_for("formulario", tipo="medicion", codigo=codigo) }}', {

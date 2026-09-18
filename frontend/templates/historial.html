@@ -6,56 +6,105 @@
 <div class="container">
     <h2>Historial de Formularios</h2>
     <p>Total: {{ formularios.total }} registros</p>
-    
-    {% if formularios.items %}
-    <table style="width: 100%; border-collapse: collapse; margin-top: 1.5rem;">
-        <thead>
-            <tr style="background: #6B4E71; color: white;">
-                <th style="padding: 0.75rem; border: 1px solid #ddd; text-align: left;">Código</th>
-                <th style="padding: 0.75rem; border: 1px solid #ddd; text-align: left;">Tipo</th>
-                <th style="padding: 0.75rem; border: 1px solid #ddd; text-align: left;">Módulo</th>
-                <th style="padding: 0.75rem; border: 1px solid #ddd; text-align: left;">Fecha</th>
-                <th style="padding: 0.75rem; border: 1px solid #ddd; text-align: center;">Acciones</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for formulario in formularios.items %}
-            <tr style="border: 1px solid #ddd;">
-                <td style="padding: 0.75rem; border: 1px solid #ddd;"><strong>{{ formulario.codigo }}</strong></td>
-                <td style="padding: 0.75rem; border: 1px solid #ddd;">{{ formulario.tipo }}</td>
-                <td style="padding: 0.75rem; border: 1px solid #ddd;">{{ formulario.modulo }}</td>
-                <td style="padding: 0.75rem; border: 1px solid #ddd;">{{ formulario.fecha_creacion.strftime('%d/%m/%Y %H:%M') }}</td>
-                <td style="padding: 0.75rem; border: 1px solid #ddd; text-align: center;">
-                    {% if formulario.pdf_url %}
-                    <a href="{{ url_for('descargar_pdf', formulario_id=formulario.id) }}"
-                       class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.9rem; text-decoration: none; display: inline-block;">
-                        Descargar
-                    </a>
-                    {% else %}
-                    <span style="color: #999; font-size: 0.85rem;" title="Este tipo de formulario aún no genera PDF">
-                        PDF no disponible
-                    </span>
-                    {% endif %}
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-    
-    {% if formularios.pages > 1 %}
-    <div style="margin-top: 1.5rem; text-align: center;">
-        {% if formularios.has_prev %}
-        <a href="{{ url_for('historial', page=formularios.prev_num) }}" class="btn btn-secondary">← Anterior</a>
-        {% endif %}
-        
-        <span style="margin: 0 1rem;">Página {{ formularios.page }} de {{ formularios.pages }}</span>
-        
-        {% if formularios.has_next %}
-        <a href="{{ url_for('historial', page=formularios.next_num) }}" class="btn btn-secondary">Siguiente →</a>
-        {% endif %}
+
+    <form method="GET" action="{{ url_for('historial') }}" style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: end; margin: 1.5rem 0;">
+        <div>
+            <label for="anio">Año</label><br>
+            <select id="anio" name="anio">
+                <option value="">Todos</option>
+                {% for opcion in anios_disponibles %}
+                <option value="{{ opcion }}" {% if anio == opcion %}selected{% endif %}>{{ opcion }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="mes">Mes</label><br>
+            <select id="mes" name="mes">
+                <option value="">Todos</option>
+                {% for opcion in meses_disponibles %}
+                <option value="{{ opcion }}" {% if mes == opcion %}selected{% endif %}>{{ '%02d'|format(opcion) }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="dia">Día</label><br>
+            <select id="dia" name="dia">
+                <option value="">Todos</option>
+                {% for opcion in dias_disponibles %}
+                <option value="{{ opcion }}" {% if dia == opcion %}selected{% endif %}>{{ '%02d'|format(opcion) }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Filtrar</button>
+        <a href="{{ url_for('historial') }}" class="btn btn-secondary">Limpiar</a>
+    </form>
+
+    {% if grupos %}
+    <div style="margin-top: 1.5rem;">
+        {% for grupo_anio in grupos %}
+        <details open style="border: 1px solid #ddd; margin-bottom: 0.5rem;">
+            <summary style="padding: 0.75rem; background: #6B4E71; color: white; cursor: pointer; font-size: 1.1rem; font-weight: 600;">
+                {{ grupo_anio.nombre }} ({{ grupo_anio.cantidad }})
+            </summary>
+            <div style="padding: 0.5rem 0.75rem;">
+                {% for grupo_mes in grupo_anio.meses %}
+                <details open style="border: 1px solid #ddd; margin: 0.5rem 0;">
+                    <summary style="padding: 0.65rem; background: #f4f5f0; cursor: pointer; font-weight: 600;">
+                        {{ grupo_mes.nombre|capitalize }} ({{ grupo_mes.cantidad }})
+                    </summary>
+                    <div style="padding: 0.25rem 0.75rem 0.75rem;">
+                        {% for grupo_dia in grupo_mes.dias %}
+                        <details open style="border: 1px solid #ddd; margin-top: 0.5rem;">
+                            <summary style="padding: 0.55rem; cursor: pointer; font-weight: 600;">
+                                {{ grupo_dia.nombre }} ({{ grupo_dia.cantidad }})
+                            </summary>
+                            <div style="overflow-x: auto;">
+                                <table style="width: 100%; border-collapse: collapse; margin-top: 0.5rem;">
+                                    <thead>
+                                        <tr style="background: #6B4E71; color: white;">
+                                            <th style="padding: 0.75rem; border: 1px solid #ddd; text-align: left;">Código</th>
+                                            <th style="padding: 0.75rem; border: 1px solid #ddd; text-align: left;">Tipo</th>
+                                            <th style="padding: 0.75rem; border: 1px solid #ddd; text-align: left;">Módulo</th>
+                                            <th style="padding: 0.75rem; border: 1px solid #ddd; text-align: left;">Fecha y hora</th>
+                                            <th style="padding: 0.75rem; border: 1px solid #ddd; text-align: center;">Acciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for formulario in grupo_dia.formularios %}
+                                        <tr style="border: 1px solid #ddd;">
+                                            <td style="padding: 0.75rem; border: 1px solid #ddd;"><strong>{{ formulario.codigo }}</strong></td>
+                                            <td style="padding: 0.75rem; border: 1px solid #ddd;">{{ formulario.tipo }}</td>
+                                            <td style="padding: 0.75rem; border: 1px solid #ddd;">{{ formulario.modulo }}</td>
+                                            <td style="padding: 0.75rem; border: 1px solid #ddd;">{{ formulario.fecha_creacion.strftime('%d/%m/%Y %H:%M:%S') }}</td>
+                                            <td style="padding: 0.75rem; border: 1px solid #ddd; text-align: center;">
+                                                {% if formulario.estado == 'borrador' %}
+                                                <a href="{{ url_for('formulario', tipo=formulario.tipo, codigo=formulario.codigo, borrador=formulario.id) }}" class="btn btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.9rem; text-decoration: none; display: inline-block;">Continuar borrador</a>
+                                                {% elif formulario.pdf_url %}
+                                                <a href="{{ url_for('descargar_pdf', formulario_id=formulario.id) }}" class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.9rem; text-decoration: none; display: inline-block;">Descargar</a>
+                                                {% else %}
+                                                <span style="color: #999; font-size: 0.85rem;">PDF no disponible</span>
+                                                {% endif %}
+                                                {% if es_admin %}
+                                                <form method="POST" action="{{ url_for('eliminar_formulario', formulario_id=formulario.id) }}" style="display: inline; margin-left: 0.5rem;" onsubmit="return confirm('¿Deseas eliminar este registro y su PDF?');">
+                                                    <input type="hidden" name="next" value="{{ request.full_path }}">
+                                                    <button type="submit" class="btn btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.9rem;">Eliminar</button>
+                                                </form>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </details>
+                        {% endfor %}
+                    </div>
+                </details>
+                {% endfor %}
+            </div>
+        </details>
+        {% endfor %}
     </div>
-    {% endif %}
-    
     {% else %}
     <div style="background: #e8f5e9; padding: 2rem; border-radius: 4px; text-align: center; margin-top: 2rem;">
         <p>No hay formularios guardados aún.</p>

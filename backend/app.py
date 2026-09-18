@@ -6,13 +6,14 @@ import os
 import json
 from datetime import datetime
 from functools import wraps
-from flask import Flask, render_template, request, jsonify, redirect, url_for, session, send_from_directory
+from flask import Flask, render_template, request, jsonify, redirect, url_for, session, send_from_directory, abort
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash
 from config import config
 from models import db, Usuario, Formulario, Auditoria
-from catalogs import MODULOS, CATALOGO, CATALOGO_MEDICION, CATALOGO_TABLA, CATALOGO_PERSONAL, CATALOGO_SECCIONES
+from catalogs import MODULOS, MESES_ES, CATALOGO, CATALOGO_MEDICION, CATALOGO_TABLA, CATALOGO_PERSONAL, CATALOGO_SECCIONES, CATALOGO_DIARIO
+from time_utils import ahora_guatemala
 import pdf_generator
 
 # Inicializar Flask
@@ -43,6 +44,17 @@ def antes_request():
     """Registrar IP en sesión para auditoría"""
     if 'ip_address' not in session:
         session['ip_address'] = request.remote_addr
+
+
+@app.context_processor
+def contexto_logo():
+    """Expone el logo solo cuando el archivo está instalado en static/img."""
+    rutas_logo = (
+        ('img/logo.png', os.path.join(app.static_folder, 'img', 'logo.png')),
+        ('logo.png', os.path.join(app.static_folder, 'logo.png')),
+    )
+    logo_url = next((url for url, ruta in rutas_logo if os.path.isfile(ruta) and os.path.getsize(ruta) > 0), None)
+    return {'logo_url': logo_url}
 
 def registrar_auditoria(accion, tabla, id_registro=None, cambios=None):
     """Registrar acción en auditoría"""
@@ -123,6 +135,7 @@ def seleccionar_modulo(modulo):
         'tabla': {cod: ent for cod, ent in CATALOGO_TABLA.items() if ent.get('modulo') == modulo},
         'personal': {cod: ent for cod, ent in CATALOGO_PERSONAL.items() if ent.get('modulo') == modulo},
         'secciones': {cod: ent for cod, ent in CATALOGO_SECCIONES.items() if ent.get('modulo') == modulo},
+        'diario': {cod: ent for cod, ent in CATALOGO_DIARIO.items() if ent.get('modulo') == modulo},
     }
     
     return render_template('seleccionar_formato.html', 
@@ -140,16 +153,98 @@ def formulario(tipo, codigo):
         'tabla': CATALOGO_TABLA,
         'personal': CATALOGO_PERSONAL,
         'secciones': CATALOGO_SECCIONES,
+        'diario': CATALOGO_DIARIO,
     }
     
     if tipo not in catalogo_map or codigo not in catalogo_map[tipo]:
         return jsonify({'error': 'Formulario no encontrado'}), 404
     
     entry = catalogo_map[tipo][codigo]
+
+    borrador = {}
+    borrador_id = request.args.get('borrador', type=int)
+    if tipo == 'diario' and codigo == 'R-10' and borrador_id:
+        borrador_obj = Formulario.query.filter_by(
+            id=borrador_id,
+            codigo=codigo,
+            usuario_id=current_user.id,
+        ).first_or_404()
+        borrador = json.loads(borrador_obj.datos_json or '{}')
     
     if request.method == 'POST':
         try:
             datos = request.form.to_dict()
+            datos['fecha'] = ahora_guatemala().strftime('%d/%m/%Y %H:%M:%S')
+            datos.setdefault('mes', MESES_ES[ahora_guatemala().month - 1])
+            datos.setdefault('anio', str(ahora_guatemala().year))
+
+            # No se permite cerrar un registro sin responsables ni firmas.
+            if not (tipo == 'diario' and codigo == 'R-10' and request.form.get('accion') == 'borrador'):
+                faltantes = [campo for campo in ('responsable', 'supervisor') if not datos.get(campo, '').strip()]
+                if tipo == 'personal' and codigo == 'R-03':
+                    for indice in range(entry.get('filas', 0)):
+                        for firma in ('firma', 'firma_enterado'):
+                            if not datos.get(f'persona_{indice}_{firma}', '').startswith('data:image/'):
+                                faltantes.append(f'firma de la fila {indice + 1}')
+                elif tipo == 'diario' and codigo == 'R-01':
+                    for indice in range(len(entry.get('puntos_monitoreo', []))):
+                        for firma in ('responsable', 'supervisor'):
+                            if not datos.get(f'r01_{indice}_firma_{firma}', '').startswith('data:image/'):
+                                faltantes.append(f'firma de la fila {indice + 1}')
+                else:
+                    firmas = ('firma_responsable', 'firma_verificacion') if tipo == 'personal' else ('firma_responsable', 'firma_supervisor')
+                    for firma in firmas:
+                        if not datos.get(firma, '').startswith('data:image/'):
+                            faltantes.append(firma.replace('_', ' '))
+                if faltantes:
+                    return jsonify({'error': 'Completa responsable, supervisor y todas las firmas antes de guardar.'}), 400
+
+            if tipo == 'diario' and codigo == 'R-10':
+                accion = request.form.get('accion', 'finalizar')
+                draft_id = request.form.get('borrador_id', type=int)
+                datos['estado'] = 'borrador' if accion == 'borrador' else 'completado'
+                carpeta_fotos = os.path.join(app.static_folder, 'uploads', 'r10')
+                os.makedirs(carpeta_fotos, exist_ok=True)
+
+                if draft_id:
+                    formulario_obj = Formulario.query.filter_by(
+                        id=draft_id,
+                        codigo=codigo,
+                        usuario_id=current_user.id,
+                    ).first_or_404()
+                    datos_previos = json.loads(formulario_obj.datos_json or '{}')
+                    for clave, valor in datos_previos.items():
+                        if clave.startswith('foto_') and clave not in datos:
+                            datos[clave] = valor
+                else:
+                    formulario_obj = Formulario(
+                        codigo=codigo,
+                        tipo=tipo,
+                        modulo=entry.get('modulo'),
+                        usuario_id=current_user.id,
+                        datos_json='{}',
+                    )
+                    db.session.add(formulario_obj)
+                    db.session.flush()
+
+                for indice in range(len(entry.get('horarios', []))):
+                    archivo = request.files.get(f'foto_{indice}')
+                    if archivo and archivo.filename:
+                        extension = os.path.splitext(archivo.filename)[1].lower() or '.jpg'
+                        nombre = f'r10_{formulario_obj.id}_{indice}_{ahora_guatemala().strftime("%Y%m%d%H%M%S")}{extension}'
+                        archivo.save(os.path.join(carpeta_fotos, nombre))
+                        datos[f'foto_{indice}'] = f'uploads/r10/{nombre}'
+
+                formulario_obj.datos_json = json.dumps(datos)
+                db.session.commit()
+                registrar_auditoria('guardar_borrador' if accion == 'borrador' else 'crear_formulario', 'formularios', formulario_obj.id)
+                return jsonify({
+                    'success': True,
+                    'estado': datos['estado'],
+                    'formulario_id': formulario_obj.id,
+                    'mensaje': 'Borrador guardado. Las fotos quedaron almacenadas.' if accion == 'borrador' else 'Registro R-10 completado.',
+                    'redirect': url_for('formulario', tipo='diario', codigo=codigo, borrador=formulario_obj.id) if accion == 'borrador' else url_for('historial'),
+                })
             
             formulario_obj = Formulario(
                 codigo=codigo,
@@ -191,7 +286,11 @@ def formulario(tipo, codigo):
         'tipo': tipo,
         'entry': entry,
         'usuario': current_user,
-        'fecha_actual': datetime.now().strftime('%d/%m/%Y'),
+        'fecha_actual': ahora_guatemala().strftime('%d/%m/%Y %H:%M:%S'),
+        'fecha_medicion_actual': ahora_guatemala().strftime('%Y-%m-%d'),
+        'mes_actual': MESES_ES[ahora_guatemala().month - 1],
+        'borrador': borrador,
+        'borrador_id': borrador_id,
     }
     
     return render_template(f'formularios/{tipo}.html', **contexto)
@@ -226,14 +325,109 @@ def descargar_pdf(formulario_id):
 @app.route('/historial')
 @login_required
 def historial():
-    """Ver historial de formularios del usuario"""
+    """Ver historial de formularios, con filtros de fecha."""
     page = request.args.get('page', 1, type=int)
-    
-    formularios = Formulario.query.filter_by(usuario_id=current_user.id)\
-        .order_by(Formulario.fecha_creacion.desc())\
+    anio = request.args.get('anio', type=int)
+    mes = request.args.get('mes', type=int)
+    dia = request.args.get('dia', type=int)
+    agrupar = request.args.get('agrupar', 'dia')
+    if agrupar not in {'anio', 'mes', 'dia'}:
+        agrupar = 'dia'
+
+    consulta = Formulario.query
+    if current_user.rol != 'admin':
+        consulta = consulta.filter_by(usuario_id=current_user.id)
+
+    if anio:
+        consulta = consulta.filter(db.func.strftime('%Y', Formulario.fecha_creacion) == str(anio))
+    if mes and 1 <= mes <= 12:
+        consulta = consulta.filter(db.func.strftime('%m', Formulario.fecha_creacion) == f'{mes:02d}')
+    if dia and 1 <= dia <= 31:
+        consulta = consulta.filter(db.func.strftime('%d', Formulario.fecha_creacion) == f'{dia:02d}')
+
+    todos = consulta.order_by(Formulario.fecha_creacion.desc(), Formulario.id.desc()).all()
+    for formulario_obj in todos:
+        formulario_obj.estado = json.loads(formulario_obj.datos_json or '{}').get('estado', 'completado')
+    anios_disponibles = sorted({f.fecha_creacion.year for f in todos}, reverse=True)
+    meses_disponibles = sorted({f.fecha_creacion.month for f in todos})
+    dias_disponibles = sorted({f.fecha_creacion.day for f in todos})
+
+    nombres_meses = (
+        '', 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+        'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'
+    )
+    grupos = []
+    grupos_por_anio = {}
+    for formulario_obj in todos:
+        fecha = formulario_obj.fecha_creacion
+        grupo_anio = grupos_por_anio.setdefault(fecha.year, {
+            'nombre': str(fecha.year), 'cantidad': 0, 'meses': [], '_meses': {}
+        })
+        grupo_anio['cantidad'] += 1
+        grupo_mes = grupo_anio['_meses'].setdefault(fecha.month, {
+            'nombre': f'{nombres_meses[fecha.month]} {fecha.year}',
+            'cantidad': 0, 'dias': [], '_dias': {}
+        })
+        grupo_mes['cantidad'] += 1
+        grupo_dia = grupo_mes['_dias'].setdefault(fecha.day, {
+            'nombre': fecha.strftime('%d/%m/%Y'), 'cantidad': 0, 'formularios': []
+        })
+        grupo_dia['cantidad'] += 1
+        grupo_dia['formularios'].append(formulario_obj)
+
+    for grupo_anio in grupos_por_anio.values():
+        for grupo_mes in grupo_anio['_meses'].values():
+            grupo_mes['dias'] = list(grupo_mes['_dias'].values())
+            del grupo_mes['_dias']
+        grupo_anio['meses'] = list(grupo_anio['_meses'].values())
+        del grupo_anio['_meses']
+        grupos.append(grupo_anio)
+
+    formularios = consulta.order_by(Formulario.fecha_creacion.desc(), Formulario.id.desc())\
         .paginate(page=page, per_page=10)
-    
-    return render_template('historial.html', formularios=formularios)
+
+    return render_template(
+        'historial.html',
+        formularios=formularios,
+        anio=anio,
+        mes=mes,
+        dia=dia,
+        agrupar=agrupar,
+        anios_disponibles=anios_disponibles,
+        meses_disponibles=meses_disponibles,
+        dias_disponibles=dias_disponibles,
+        grupos=grupos,
+        es_admin=current_user.rol == 'admin',
+    )
+
+
+def admin_required(view):
+    """Restringe una vista a usuarios con rol administrador."""
+    @wraps(view)
+    @login_required
+    def wrapped(*args, **kwargs):
+        if current_user.rol != 'admin':
+            abort(403)
+        return view(*args, **kwargs)
+    return wrapped
+
+
+@app.route('/historial/eliminar/<int:formulario_id>', methods=['POST'])
+@admin_required
+def eliminar_formulario(formulario_id):
+    """Eliminar un formulario y su PDF únicamente como administrador."""
+    formulario_obj = Formulario.query.get_or_404(formulario_id)
+    pdf_url = formulario_obj.pdf_url
+    registrar_auditoria('eliminar_formulario', 'formularios', formulario_obj.id)
+    db.session.delete(formulario_obj)
+    db.session.commit()
+
+    if pdf_url:
+        ruta_pdf = os.path.join(app.static_folder, pdf_url)
+        if os.path.isfile(ruta_pdf):
+            os.remove(ruta_pdf)
+
+    return redirect(request.form.get('next') or url_for('historial'))
 
 # ============================================================================
 # MANEJO DE ERRORES
@@ -302,7 +496,15 @@ def crear_usuarios_prueba():
 # ============================================================================
 @app.route('/modulo/calidad')
 def modulo_calidad():
-    return render_template('calidad.html')
+    formularios = {
+        'grid': {cod: ent for cod, ent in CATALOGO.items() if ent.get('modulo') == 'CALIDAD'},
+        'medicion': {cod: ent for cod, ent in CATALOGO_MEDICION.items() if ent.get('modulo') == 'CALIDAD'},
+        'tabla': {cod: ent for cod, ent in CATALOGO_TABLA.items() if ent.get('modulo') == 'CALIDAD'},
+        'personal': {cod: ent for cod, ent in CATALOGO_PERSONAL.items() if ent.get('modulo') == 'CALIDAD'},
+        'secciones': {cod: ent for cod, ent in CATALOGO_SECCIONES.items() if ent.get('modulo') == 'CALIDAD'},
+        'diario': {cod: ent for cod, ent in CATALOGO_DIARIO.items() if ent.get('modulo') == 'CALIDAD'},
+    }
+    return render_template('seleccionar_formato.html', modulo='CALIDAD', formularios=formularios)
 
 if __name__ == '__main__':
     with app.app_context():

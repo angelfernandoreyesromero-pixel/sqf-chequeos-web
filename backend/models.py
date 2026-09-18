@@ -2,6 +2,7 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_login import UserMixin
 from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime
+from time_utils import ahora_guatemala
 
 db = SQLAlchemy()
 
@@ -17,7 +18,7 @@ class Usuario(UserMixin, db.Model):
     rol = db.Column(db.String(20), default='operario')  # admin, supervisor, operario
     modulo = db.Column(db.String(20))  # PRODUCCION, RUTA, LIMPIEZA
     activo = db.Column(db.Boolean, default=True)
-    fecha_creacion = db.Column(db.DateTime, default=datetime.utcnow)
+    fecha_creacion = db.Column(db.DateTime, default=ahora_guatemala)
     
     # Relaciones
     formularios = db.relationship('Formulario', backref='usuario', lazy=True, cascade='all, delete-orphan')
@@ -43,8 +44,8 @@ class Formulario(db.Model):
     usuario_id = db.Column(db.Integer, db.ForeignKey('usuarios.id'), nullable=False)
     datos_json = db.Column(db.Text, nullable=False)  # JSON con los datos del formulario
     pdf_url = db.Column(db.String(255))  # URL o ruta del PDF generado
-    fecha_creacion = db.Column(db.DateTime, default=datetime.utcnow)
-    fecha_modificacion = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    fecha_creacion = db.Column(db.DateTime, default=ahora_guatemala)
+    fecha_modificacion = db.Column(db.DateTime, default=ahora_guatemala, onupdate=ahora_guatemala)
     
     def __repr__(self):
         return f'<Formulario {self.codigo} - {self.fecha_creacion}>'
@@ -60,7 +61,7 @@ class Auditoria(db.Model):
     id_registro = db.Column(db.Integer)  # ID del registro afectado
     cambios = db.Column(db.Text)  # JSON con cambios realizados
     ip_address = db.Column(db.String(50))
-    fecha = db.Column(db.DateTime, default=datetime.utcnow)
+    fecha = db.Column(db.DateTime, default=ahora_guatemala)
     
     def __repr__(self):
         return f'<Auditoria {self.accion} - {self.fecha}>'

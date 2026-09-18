@@ -9,7 +9,12 @@
 <body>
     {% if current_user.is_authenticated %}
     <nav class="navbar">
-        <h1>🏭 AZ Chequeos</h1>
+        <h1>
+            {% if logo_url %}
+            <img src="{{ url_for('static', filename=logo_url) }}" alt="Logo Comercializadora AZ" style="height: 42px; width: 42px; object-fit: contain; vertical-align: middle; margin-right: 0.45rem;">
+            {% endif %}
+            AZ Chequeos
+        </h1>
         <div>
             <span>Bienvenido, {{ current_user.nombre_completo }}</span>
             <a href="{{ url_for('home') }}">Inicio</a>

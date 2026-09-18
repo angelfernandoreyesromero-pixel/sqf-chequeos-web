@@ -90,6 +90,35 @@ class CanvasFirma {
     }
 }
 
+function agregarFirmasAlFormulario(formData) {
+    const firmasFaltantes = [];
+    document.querySelectorAll('canvas[data-firma]').forEach((canvas) => {
+        const firma = canvas.toDataURL('image/png');
+        const contexto = canvas.getContext('2d');
+        const pixeles = contexto.getImageData(0, 0, canvas.width, canvas.height).data;
+        let tieneTrazo = false;
+        for (let indice = 0; indice < pixeles.length; indice += 4) {
+            if (pixeles[indice] < 245 || pixeles[indice + 1] < 245 || pixeles[indice + 2] < 245) {
+                tieneTrazo = true;
+                break;
+            }
+        }
+        if (tieneTrazo) {
+            const nombre = canvas.dataset.formField || (canvas.id === 'canvasFirmaVer'
+                ? 'firma_verificacion'
+                : canvas.id === 'canvasFirmaSup'
+                    ? 'firma_supervisor'
+                    : 'firma_responsable');
+            formData.append(nombre, firma);
+        } else {
+            firmasFaltantes.push(canvas.id);
+        }
+    });
+    if (firmasFaltantes.length) {
+        throw new Error('Debes completar todas las firmas antes de guardar.');
+    }
+}
+
 // Inicializar canvas cuando el documento esté listo
 document.addEventListener('DOMContentLoaded', () => {
     const lienzos = document.querySelectorAll('canvas[data-firma]');
