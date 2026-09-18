@@ -237,12 +237,23 @@ def formulario(tipo, codigo):
 
                 formulario_obj.datos_json = json.dumps(datos)
                 db.session.commit()
+
+                if accion != 'borrador':
+                    try:
+                        pdf_url = pdf_generator.generar_pdf(codigo, tipo, entry, datos)
+                        formulario_obj.pdf_url = pdf_url
+                        db.session.commit()
+                    except Exception as error:
+                        db.session.rollback()
+                        return jsonify({'error': f'No se pudo generar el PDF: {error}'}), 500
+
                 registrar_auditoria('guardar_borrador' if accion == 'borrador' else 'crear_formulario', 'formularios', formulario_obj.id)
                 return jsonify({
                     'success': True,
                     'estado': datos['estado'],
                     'formulario_id': formulario_obj.id,
                     'mensaje': 'Borrador guardado. Las fotos quedaron almacenadas.' if accion == 'borrador' else 'Registro R-10 completado.',
+                    'pdf_url': url_for('descargar_pdf', formulario_id=formulario_obj.id) if accion != 'borrador' else None,
                     'redirect': url_for('formulario', tipo='diario', codigo=codigo, borrador=formulario_obj.id) if accion == 'borrador' else url_for('historial'),
                 })
             

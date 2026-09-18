@@ -306,6 +306,62 @@ def generar_pdf_diario(entry, codigo, datos, ruta_salida):
     return ruta_salida
 
 
+def generar_pdf_r10(entry, codigo, datos, ruta_salida):
+    """Genera R-10 incluyendo las fotografías tomadas en cada horario."""
+    pdf = PDFBase(entry, codigo, orientation='P')
+    ancho_pagina = pdf.w - 2 * pdf.l_margin
+    carpeta_static = os.path.join(os.path.dirname(__file__), 'static')
+
+    pdf.set_font('Helvetica', '', 8)
+    pdf.cell(ancho_pagina / 2, 6, f"Fecha: {_valor(datos, 'fecha')}")
+    pdf.cell(ancho_pagina / 2, 6, f"Responsable: {_valor(datos, 'responsable')}", ln=1)
+    pdf.cell(ancho_pagina / 2, 6, f"Supervisor: {_valor(datos, 'supervisor')}", ln=1)
+    pdf.ln(3)
+
+    for indice, horario in enumerate(entry.get('horarios', [])):
+        if indice and pdf.get_y() > 220:
+            pdf.add_page()
+        pdf.set_font('Helvetica', 'B', 9)
+        pdf.cell(ancho_pagina, 7, f"Horario: {horario}", border=1, ln=1)
+        pdf.set_font('Helvetica', '', 8)
+        pdf.cell(ancho_pagina / 2, 7, f"Temperatura: {_valor(datos, f'temperatura_{indice}', 'X')}", border=1)
+        pdf.cell(ancho_pagina / 2, 7, f"Observaciones: {_valor(datos, f'observaciones_{indice}')}", border=1, ln=1)
+
+        ruta_foto = _valor(datos, f'foto_{indice}')
+        if ruta_foto:
+            ruta_absoluta = os.path.join(carpeta_static, ruta_foto)
+            if os.path.isfile(ruta_absoluta):
+                try:
+                    with Image.open(ruta_absoluta) as imagen:
+                        imagen_ancho, imagen_alto = imagen.size
+                    ancho_max = min(ancho_pagina, 150)
+                    alto_max = 95
+                    escala = min(ancho_max / imagen_ancho, alto_max / imagen_alto)
+                    ancho_foto = imagen_ancho * escala
+                    alto_foto = imagen_alto * escala
+                    x_foto = pdf.l_margin + (ancho_pagina - ancho_foto) / 2
+                    pdf.image(ruta_absoluta, x=x_foto, y=pdf.get_y() + 3, w=ancho_foto, h=alto_foto)
+                    pdf.set_y(pdf.get_y() + alto_foto + 6)
+                except (OSError, RuntimeError, ValueError):
+                    pdf.cell(ancho_pagina, 7, 'Fotografía no disponible', border=1, ln=1)
+            else:
+                pdf.cell(ancho_pagina, 7, 'Fotografía no disponible', border=1, ln=1)
+        else:
+            pdf.cell(ancho_pagina, 7, 'Sin fotografía', border=1, ln=1)
+        pdf.ln(4)
+
+    y_firmas = pdf.get_y() + 5
+    pdf.set_y(y_firmas)
+    pdf.set_font('Helvetica', '', 8)
+    mitad_pagina = ancho_pagina / 2
+    pdf.cell(mitad_pagina, 6, 'Firma de responsable:')
+    pdf.cell(mitad_pagina, 6, 'Firma supervisor:', ln=1)
+    _agregar_firma(pdf, datos, 'firma_responsable', pdf.l_margin, y_firmas + 6)
+    _agregar_firma(pdf, datos, 'firma_supervisor', pdf.l_margin + mitad_pagina, y_firmas + 6)
+    pdf.output(ruta_salida)
+    return ruta_salida
+
+
 def generar_pdf_r01(entry, codigo, datos, ruta_salida):
     """Genera R-01 como tabla de puntos de monitoreo."""
     pdf = PDFBase(entry, codigo, orientation='P')
@@ -550,6 +606,8 @@ def generar_pdf(codigo, tipo, entry, datos):
     elif tipo == 'diario':
         if codigo == 'R-01':
             generar_pdf_r01(entry, codigo, datos, ruta_absoluta)
+        elif codigo == 'R-10':
+            generar_pdf_r10(entry, codigo, datos, ruta_absoluta)
         else:
             generar_pdf_diario(entry, codigo, datos, ruta_absoluta)
     elif tipo == 'grid':
