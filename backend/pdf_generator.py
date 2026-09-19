@@ -95,6 +95,11 @@ def _valor(datos, clave, default=""):
     return datos.get(clave, default) or default
 
 
+def _etiqueta_firma(datos, etiqueta, clave):
+    """Construye la etiqueta de firma incluyendo el nombre capturado."""
+    return f"{etiqueta}: {_valor(datos, clave)}"
+
+
 def _simbolo_estado(valor):
     """Normaliza los estados del formulario para el PDF."""
     estados = {
@@ -109,7 +114,8 @@ def _simbolo_estado(valor):
 def _configurar_fuente_estados(pdf):
     """Usa una fuente Unicode para imprimir el símbolo de cumplimiento."""
     if os.path.exists(RUTA_FUENTE_ESTADOS):
-        pdf.add_font('DejaVu', '', RUTA_FUENTE_ESTADOS)
+        pdf.add_font('DejaVu', '', RUTA_FUENTE_ESTADOS, uni=True)
+        pdf.add_font('DejaVu', 'B', RUTA_FUENTE_ESTADOS, uni=True)
         pdf.set_font('DejaVu', '', 7)
 
 
@@ -182,6 +188,29 @@ def _agregar_firma(pdf, datos, clave, x, y, ancho=55, alto=16):
                 pass
 
 
+def _agregar_notas_formato(pdf, entry, ancho_pagina):
+    """Agrega la sección de notas/especificaciones del formato al final del PDF."""
+    notas = entry.get('notas') or []
+    if not notas:
+        return
+
+    pdf.ln(8)
+    if os.path.exists(RUTA_FUENTE_ESTADOS):
+        pdf.add_font('DejaVu', '', RUTA_FUENTE_ESTADOS, uni=True)
+        pdf.add_font('DejaVu', 'B', RUTA_FUENTE_ESTADOS, uni=True)
+        pdf.set_font('DejaVu', 'B', 8)
+    else:
+        pdf.set_font('Helvetica', 'B', 8)
+    pdf.cell(ancho_pagina, 6, 'Notas del formato', ln=1)
+    if os.path.exists(RUTA_FUENTE_ESTADOS):
+        pdf.set_font('DejaVu', '', 7)
+    else:
+        pdf.set_font('Helvetica', '', 7)
+    for nota in notas:
+        pdf.set_x(pdf.l_margin)
+        pdf.multi_cell(ancho_pagina, 4, f'- {nota}')
+
+
 def generar_pdf_personal(entry, codigo, datos, ruta_salida):
     """
     Genera el PDF del tipo 'personal' (ej. R-12).
@@ -251,8 +280,8 @@ def generar_pdf_personal(entry, codigo, datos, ruta_salida):
     y_firmas = pdf.get_y()
     pdf.set_font('Helvetica', '', 8)
     mitad_pagina = ancho_pagina / 2
-    pdf.cell(mitad_pagina, 6, "Firma de responsable:", border=0)
-    pdf.cell(mitad_pagina, 6, "Firma verificacion:", border=0, ln=1)
+    pdf.cell(mitad_pagina, 6, _etiqueta_firma(datos, "Firma de responsable", "responsable"), border=0)
+    pdf.cell(mitad_pagina, 6, _etiqueta_firma(datos, "Firma verificacion", "supervisor"), border=0, ln=1)
     _agregar_firma(pdf, datos, 'firma_responsable', pdf.l_margin, y_firmas + 6)
     _agregar_firma(pdf, datos, 'firma_verificacion', pdf.l_margin + mitad_pagina, y_firmas + 6)
 
@@ -294,12 +323,13 @@ def generar_pdf_diario(entry, codigo, datos, ruta_salida):
     pdf.ln(12)
     pdf.set_font('Helvetica', '', 8)
     pdf.multi_cell(ancho_pagina, 6, f"Observaciones: {_valor(datos, 'observaciones')}", border=1)
+    _agregar_notas_formato(pdf, entry, ancho_pagina)
 
     y_firmas = pdf.get_y() + 8
     pdf.set_y(y_firmas)
     mitad_pagina = ancho_pagina / 2
-    pdf.cell(mitad_pagina, 6, "Firma de responsable:")
-    pdf.cell(mitad_pagina, 6, "Firma supervisor:", ln=1)
+    pdf.cell(mitad_pagina, 6, _etiqueta_firma(datos, "Firma de responsable", "responsable"))
+    pdf.cell(mitad_pagina, 6, _etiqueta_firma(datos, "Firma supervisor", "supervisor"), ln=1)
     _agregar_firma(pdf, datos, 'firma_responsable', pdf.l_margin, y_firmas + 6)
     _agregar_firma(pdf, datos, 'firma_supervisor', pdf.l_margin + mitad_pagina, y_firmas + 6)
 
@@ -353,12 +383,14 @@ def generar_pdf_r10(entry, codigo, datos, ruta_salida):
             pdf.cell(ancho_pagina, 7, 'Sin fotografía', border=1, ln=1)
         pdf.ln(2)
 
+    _agregar_notas_formato(pdf, entry, ancho_pagina)
+
     y_firmas = pdf.get_y() + 2
     pdf.set_y(y_firmas)
     pdf.set_font('Helvetica', '', 8)
     mitad_pagina = ancho_pagina / 2
-    pdf.cell(mitad_pagina, 6, 'Firma de responsable:')
-    pdf.cell(mitad_pagina, 6, 'Firma supervisor:', ln=1)
+    pdf.cell(mitad_pagina, 6, _etiqueta_firma(datos, 'Firma de responsable', 'responsable'))
+    pdf.cell(mitad_pagina, 6, _etiqueta_firma(datos, 'Firma supervisor', 'supervisor'), ln=1)
     _agregar_firma(pdf, datos, 'firma_responsable', pdf.l_margin, y_firmas + 6)
     _agregar_firma(pdf, datos, 'firma_supervisor', pdf.l_margin + mitad_pagina, y_firmas + 6)
     pdf.output(ruta_salida)
@@ -397,6 +429,7 @@ def generar_pdf_r01(entry, codigo, datos, ruta_salida):
     pdf.ln(4)
     pdf.set_font('Helvetica', '', 7)
     pdf.multi_cell(ancho_pagina, 5, 'Rango de referencia: 0.5 a 1.0 ppm', border=1)
+    _agregar_notas_formato(pdf, entry, ancho_pagina)
     pdf.output(ruta_salida)
     return ruta_salida
 
@@ -430,12 +463,13 @@ def generar_pdf_grid(entry, codigo, datos, ruta_salida):
     pdf.ln(12)
     pdf.set_font('Helvetica', '', 8)
     pdf.multi_cell(ancho_pagina, 6, f"Observaciones: {_valor(datos, 'observaciones')}", border=1)
+    _agregar_notas_formato(pdf, entry, ancho_pagina)
 
     y_firmas = pdf.get_y() + 8
     pdf.set_y(y_firmas)
     mitad_pagina = ancho_pagina / 2
-    pdf.cell(mitad_pagina, 6, "Firma de responsable:")
-    pdf.cell(mitad_pagina, 6, "Firma supervisor:", ln=1)
+    pdf.cell(mitad_pagina, 6, _etiqueta_firma(datos, "Firma de responsable", "responsable"))
+    pdf.cell(mitad_pagina, 6, _etiqueta_firma(datos, "Firma supervisor", "supervisor"), ln=1)
     _agregar_firma(pdf, datos, 'firma_responsable', pdf.l_margin, y_firmas + 6)
     _agregar_firma(pdf, datos, 'firma_supervisor', pdf.l_margin + mitad_pagina, y_firmas + 6)
 
@@ -473,12 +507,13 @@ def generar_pdf_secciones(entry, codigo, datos, ruta_salida):
     pdf.set_font('Helvetica', '', 8)
     pdf.multi_cell(ancho_pagina, 6, f"Observaciones: {_valor(datos, 'observaciones')}", border=1)
     pdf.multi_cell(ancho_pagina, 6, f"Acciones correctivas: {_valor(datos, 'acciones_correctivas')}", border=1)
+    _agregar_notas_formato(pdf, entry, ancho_pagina)
 
     y_firmas = pdf.get_y() + 8
     pdf.set_y(y_firmas)
     mitad_pagina = ancho_pagina / 2
-    pdf.cell(mitad_pagina, 6, "Firma de responsable:")
-    pdf.cell(mitad_pagina, 6, "Firma supervisor:", ln=1)
+    pdf.cell(mitad_pagina, 6, _etiqueta_firma(datos, "Firma de responsable", "responsable"))
+    pdf.cell(mitad_pagina, 6, _etiqueta_firma(datos, "Firma supervisor", "supervisor"), ln=1)
     _agregar_firma(pdf, datos, 'firma_responsable', pdf.l_margin, y_firmas + 6)
     _agregar_firma(pdf, datos, 'firma_supervisor', pdf.l_margin + mitad_pagina, y_firmas + 6)
 
@@ -539,10 +574,11 @@ def generar_pdf_r02(entry, codigo, datos, ruta_salida):
             indice += 1
 
     pdf.ln(8)
+    _agregar_notas_formato(pdf, entry, ancho_pagina)
     pdf.set_font('Helvetica', '', 8)
     y_firmas = pdf.get_y()
-    pdf.cell(ancho_pagina / 2, 6, 'Firma responsable:')
-    pdf.cell(ancho_pagina / 2, 6, 'Firma verificado por:', ln=1)
+    pdf.cell(ancho_pagina / 2, 6, _etiqueta_firma(datos, 'Firma responsable', 'responsable'))
+    pdf.cell(ancho_pagina / 2, 6, _etiqueta_firma(datos, 'Firma verificado por', 'supervisor'), ln=1)
     _agregar_firma(pdf, datos, 'firma_responsable', pdf.l_margin, y_firmas + 6)
     _agregar_firma(pdf, datos, 'firma_supervisor', pdf.l_margin + ancho_pagina / 2, y_firmas + 6)
     pdf.output(ruta_salida)
@@ -579,18 +615,13 @@ def generar_pdf_medicion(entry, codigo, datos, ruta_salida):
         pdf.cell(ancho, 18, _valor(datos, clave), border=1, align='C')
     pdf.ln(24)
     pdf.set_font('Helvetica', '', 8)
-    pdf.cell(ancho_pagina / 2, 6, 'Firma de responsable:')
-    pdf.cell(ancho_pagina / 2, 6, 'Firma supervisor:', ln=1)
+    pdf.cell(ancho_pagina / 2, 6, _etiqueta_firma(datos, 'Firma de responsable', 'responsable'))
+    pdf.cell(ancho_pagina / 2, 6, _etiqueta_firma(datos, 'Firma supervisor', 'supervisor'), ln=1)
     y_firmas = pdf.get_y()
     _agregar_firma(pdf, datos, 'firma_responsable', pdf.l_margin, y_firmas)
     _agregar_firma(pdf, datos, 'firma_supervisor', pdf.l_margin + ancho_pagina / 2, y_firmas)
     pdf.ln(25)
-    pdf.set_font('Helvetica', 'B', 8)
-    pdf.cell(ancho_pagina, 6, 'Observaciones del formato', ln=1)
-    pdf.set_font('Helvetica', '', 7)
-    for nota in entry.get('notas', []):
-        pdf.set_x(pdf.l_margin)
-        pdf.multi_cell(ancho_pagina, 4, f'- {nota}')
+    _agregar_notas_formato(pdf, entry, ancho_pagina)
     pdf.output(ruta_salida)
     return ruta_salida
 

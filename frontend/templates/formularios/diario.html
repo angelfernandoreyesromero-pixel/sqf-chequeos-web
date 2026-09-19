@@ -31,11 +31,11 @@
 
         {% if entry.ubicacion_opciones %}
         <div class="form-group">
-            <label>Ubicación</label>
+            <label>{{ entry.ubicacion_label or 'Ubicación' }}</label>
             <select name="ubicacion" required>
                 <option value="">Selecciona una ubicación</option>
                 {% for ubicacion in entry.ubicacion_opciones %}
-                <option value="{{ ubicacion }}">{{ ubicacion }}</option>
+                <option value="{{ ubicacion }}" {% if borrador.get('ubicacion') == ubicacion %}selected{% endif %}>{{ ubicacion }}</option>
                 {% endfor %}
             </select>
         </div>
@@ -63,22 +63,23 @@
                 </thead>
                 <tbody>
                     {% for punto in entry.puntos_monitoreo %}
+                    {% set fila = loop.index0 %}
                     <tr>
                         <td style="padding: 0.5rem; border: 1px solid #ddd;">
-                            <input type="text" name="r01_{{ loop.index0 }}_fecha" value="{{ fecha_actual[:10] }}" readonly>
+                            <input type="text" name="r01_{{ fila }}_fecha" value="{{ fecha_actual[:10] }}" readonly>
                         </td>
                         <td style="padding: 0.5rem; border: 1px solid #ddd;">{{ punto }}</td>
                         <td style="padding: 0.5rem; border: 1px solid #ddd;">
-                            <input type="number" name="r01_{{ loop.index0 }}_resultado" step="0.01" min="0" max="10" required>
+                            <input type="number" name="r01_{{ fila }}_resultado" step="0.01" min="0" max="10" required>
                         </td>
                         {% for firma in ['responsable', 'supervisor'] %}
                         <td style="padding: 0.25rem; border: 1px solid #ddd;">
-                            <canvas id="r01_{{ loop.index0 }}_firma_{{ firma }}" data-firma data-form-field="r01_{{ loop.index0 }}_firma_{{ firma }}" width="150" height="55"></canvas>
-                            <button type="button" onclick="limpiarFirma('r01_{{ loop.index0 }}_firma_{{ firma }}')" class="btn btn-secondary">Limpiar</button>
+                            <canvas id="r01_{{ fila }}_firma_{{ firma }}" data-firma data-form-field="r01_{{ fila }}_firma_{{ firma }}" width="150" height="55"></canvas>
+                            <button type="button" onclick="limpiarFirma('r01_{{ fila }}_firma_{{ firma }}')" class="btn btn-secondary">Limpiar</button>
                         </td>
                         {% endfor %}
                         <td style="padding: 0.5rem; border: 1px solid #ddd;">
-                            <input type="text" name="r01_{{ loop.index0 }}_observaciones" placeholder="Observaciones">
+                            <input type="text" name="r01_{{ fila }}_observaciones" placeholder="Observaciones">
                         </td>
                     </tr>
                     {% endfor %}

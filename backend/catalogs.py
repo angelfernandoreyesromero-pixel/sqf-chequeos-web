@@ -32,6 +32,9 @@ CATALOGO = {
             {"nombre": "Basurero", "codigo": "BA", "icono": "basurero_r41"},
             {"nombre": "Ventana", "codigo": "VE", "icono": "ventana_r41"},
         ],
+        "notas": [
+            "Marque con un (✔) si cumple y con una (x) si no cumple.",
+        ],
     },
 }
 
@@ -87,6 +90,12 @@ CATALOGO_MONITOREO = {
             "Ingreso producción",
             "Lavamanos Queso",
             "Lavadero Jamones",
+        ],
+        "notas": [
+            "El valor debe estar entre 0.5 y 1.0 ppm.",
+            "Se realiza tres veces por semana; si hay desviación, se realiza todos los días de la semana.",
+            "Si el valor se aproxima a 1 ppm, verificar a diario hasta que sea inferior a 1 ppm.",
+            "Si el valor es inferior a 0.5, revisar indicaciones del POE-01.",
         ],
         "rango_valido": {"min": 0.5, "max": 1.0, "unidad": "ppm"},
         "frecuencia_llenado": "variable",  # 3 veces/semana; diario si hay desviacion
@@ -434,6 +443,12 @@ CATALOGO_DIARIO = {
         "campos": ["Ingreso producción", "Lavamanos Queso", "Lavadero Jamones"],
         "unidad": "ppm",
         "rango": "0.5 a 1.0 ppm",
+        "notas": [
+            "El valor debe estar entre 0.5 y 1.0 ppm.",
+            "Se realiza tres veces por semana; si hay desviación, se realiza todos los días de la semana.",
+            "Si el valor se aproxima a 1 ppm, verificar a diario hasta que sea inferior a 1 ppm.",
+            "Si el valor es inferior a 0.5, revisar indicaciones del POE-01.",
+        ],
     },
     "R-05": {
         "modulo": "PRODUCCION",
@@ -452,8 +467,14 @@ CATALOGO_DIARIO = {
         "titulo_linea2": "Cuartos fríos y áreas de proceso",
         "edicion": "Edición 11",
         "fecha_edicion": "Junio 2025",
+        "ubicacion_label": "No. de Cuarto / área",
+        "ubicacion_opciones": ["CF01", "CF02", "CF03", "Ambiente Embutido", "Ambiente Queso", "Ambiente Ingreso", "CF04", "CF05"],
         "campos": ["Temperatura", "Observaciones"],
         "horarios": ["07:30", "12:30", "15:30"],
+        "notas": [
+            "Verificar y registrar la temperatura en cada horario.",
+            "Registrar cualquier desviación en observaciones.",
+        ],
     },
     "R-11": {
         "modulo": "CALIDAD",
@@ -462,6 +483,10 @@ CATALOGO_DIARIO = {
         "edicion": "Edición 1",
         "fecha_edicion": "Agosto 2024",
         "campos": [f"L{numero}" for numero in range(1, 26)],
+        "notas": [
+            "Limpieza: Marque con un (✔) si realizó la limpieza y con una (x) si no la realizó.",
+            "El registro se llena una vez todas las semanas.",
+        ],
     },
     "R-27": {
         "modulo": "LIMPIEZA",
@@ -489,6 +514,10 @@ CATALOGO_DIARIO = {
         "fecha_edicion": "Agosto 2026",
         "campos": ["Pisos", "Paredes", "Racks", "Tarimas"],
         "iconos": ["r43_img_01", "r43_img_02", "r43_img_03", "r43_img_04"],
+        "notas": [
+            "Limpieza: Marque con un (✔) si realizó la limpieza y con una (x) si no la realizó.",
+            "Las Tarimas se deben de limpiar al menos 1 vez al mes.",
+        ],
     },
     "R-67": {
         "modulo": "LIMPIEZA",
@@ -498,5 +527,9 @@ CATALOGO_DIARIO = {
         "fecha_edicion": "Julio 2026",
         "campos": ["Tarimas", "Pila", "Canastas", "Rejillas", "Basureros"],
         "iconos": ["r67_img_04", "r67_img_03", "r67_img_05", "r67_img_02", "r67_img_01"],
+        "notas": [
+            "Limpieza: Marque con un (✔) si cumple y con una (x) si no cumple.",
+            "Existencia: Marcar con un (✔) si cumple y con una (x) si no cumple.",
+        ],
     },
 }

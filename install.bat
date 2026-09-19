@@ -24,9 +24,7 @@ echo   2. python app.py
 echo.
 echo Luego accede a: http://localhost:5000
 echo.
-echo Credenciales de prueba:
-echo   Admin: admin / admin123
-echo   Supervisor: supervisor / supervisor123
-echo   Operario: operario / operario123
+echo Configura usuarios con contraseñas propias antes de usar la aplicacion.
+echo No uses credenciales compartidas ni contrasenas de ejemplo en produccion.
 echo.
 pause

@@ -24,6 +24,8 @@ app = Flask(__name__,
 # Configuración
 env = os.getenv('FLASK_ENV', 'development')
 app.config.from_object(config[env])
+if env == 'production' and not os.getenv('SECRET_KEY'):
+    raise RuntimeError('SECRET_KEY debe definirse en producción.')
 
 # Inicializar extensiones
 db.init_app(app)
@@ -439,6 +441,9 @@ def descargar_pdf(formulario_id):
     """Descargar el PDF generado de un formulario guardado"""
     formulario_obj = Formulario.query.get_or_404(formulario_id)
 
+    if current_user.rol not in {'admin', 'supervisor'} and formulario_obj.usuario_id != current_user.id:
+        abort(403)
+
     if not formulario_obj.pdf_url:
         return jsonify({'error': 'Este formulario no tiene PDF generado'}), 404
 
@@ -469,9 +474,8 @@ def historial():
         agrupar = 'dia'
 
     consulta = Formulario.query
-    if current_user.rol != 'admin':
-        permisos = modulos_usuario(current_user)
-        consulta = consulta.filter(Formulario.modulo.in_(permisos), Formulario.usuario_id == current_user.id)
+    if current_user.rol not in {'admin', 'supervisor'}:
+        consulta = consulta.filter(Formulario.usuario_id == current_user.id)
 
     if anio:
         consulta = consulta.filter(db.func.strftime('%Y', Formulario.fecha_creacion) == str(anio))
@@ -482,7 +486,9 @@ def historial():
 
     todos = consulta.order_by(Formulario.fecha_creacion.desc(), Formulario.id.desc()).all()
     for formulario_obj in todos:
-        formulario_obj.estado = json.loads(formulario_obj.datos_json or '{}').get('estado', 'completado')
+        datos = json.loads(formulario_obj.datos_json or '{}')
+        formulario_obj.estado = datos.get('estado', 'completado')
+        formulario_obj.ubicacion = datos.get('ubicacion') or datos.get('lugar') or 'Comercializadora AZ'
     anios_disponibles = sorted({f.fecha_creacion.year for f in todos}, reverse=True)
     meses_disponibles = sorted({f.fecha_creacion.month for f in todos})
     dias_disponibles = sorted({f.fecha_creacion.day for f in todos})
@@ -586,8 +592,18 @@ def error_servidor(error):
 # ============================================================================
 
 def crear_usuarios_prueba():
-    """Crear usuarios de prueba si no existen"""
+    """Crear usuarios iniciales solo cuando se configuran contraseñas seguras."""
     if Usuario.query.count() == 0:
+        contrasenas = {
+            'admin': os.getenv('BOOTSTRAP_ADMIN_PASSWORD'),
+            'supervisor': os.getenv('BOOTSTRAP_SUPERVISOR_PASSWORD'),
+            'operario': os.getenv('BOOTSTRAP_OPERARIO_PASSWORD'),
+        }
+        if not all(contrasenas.values()):
+            print('\n⚠️ No se crearon usuarios iniciales.')
+            print('Define BOOTSTRAP_ADMIN_PASSWORD, BOOTSTRAP_SUPERVISOR_PASSWORD y BOOTSTRAP_OPERARIO_PASSWORD.')
+            return
+
         admin = Usuario(
             username='admin',
             email='admin@comercializadoraaz.com',
@@ -596,7 +612,7 @@ def crear_usuarios_prueba():
             modulo='PRODUCCION',
             activo=True
         )
-        admin.set_password('admin123')
+        admin.set_password(contrasenas['admin'])
         
         supervisor = Usuario(
             username='supervisor',
@@ -606,7 +622,7 @@ def crear_usuarios_prueba():
             modulo='PRODUCCION',
             activo=True
         )
-        supervisor.set_password('supervisor123')
+        supervisor.set_password(contrasenas['supervisor'])
         
         operario = Usuario(
             username='operario',
@@ -616,15 +632,13 @@ def crear_usuarios_prueba():
             modulo='PRODUCCION',
             activo=True
         )
-        operario.set_password('operario123')
+        operario.set_password(contrasenas['operario'])
         
         db.session.add_all([admin, supervisor, operario])
         db.session.commit()
         
         print("\n✅ Usuarios de prueba creados:")
-        print("   Admin: admin / admin123")
-        print("   Supervisor: supervisor / supervisor123")
-        print("   Operario: operario / operario123\n")
+        print("   Usuarios iniciales creados con las contraseñas configuradas por entorno.\n")
 
 # ============================================================================
 # MAIN
@@ -654,5 +668,5 @@ if __name__ == '__main__':
     print("📍 Accede a: http://localhost:5000")
     print("📝 Usa las credenciales de prueba mostradas arriba\n")
     
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    app.run(debug=app.config['DEBUG'], host=os.getenv('APP_HOST', '127.0.0.1'), port=5000)
     

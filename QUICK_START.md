@@ -42,13 +42,18 @@ La aplicación estará disponible en:
 
 ---
 
-## 🔐 Credenciales de Prueba
+## 🔐 Usuarios iniciales
 
-| Rol | Usuario | Contraseña |
-|-----|---------|------------|
-| Admin | `admin` | `admin123` |
-| Supervisor | `supervisor` | `supervisor123` |
-| Operario | `operario` | `operario123` |
+En producción no se incluyen contraseñas de prueba. Define estas variables antes de iniciar por primera vez:
+
+```bash
+export SECRET_KEY="genera-una-clave-larga-y-aleatoria"
+export BOOTSTRAP_ADMIN_PASSWORD="una-contraseña-larga-y-única"
+export BOOTSTRAP_SUPERVISOR_PASSWORD="otra-contraseña-larga-y-única"
+export BOOTSTRAP_OPERARIO_PASSWORD="otra-contraseña-larga-y-única"
+```
+
+Después del primer inicio, guarda esas contraseñas en un gestor seguro y no las publiques en scripts, capturas ni repositorios.
 
 ---
 

@@ -65,6 +65,8 @@
                                             <th style="padding: 0.75rem; border: 1px solid #ddd; text-align: left;">Código</th>
                                             <th style="padding: 0.75rem; border: 1px solid #ddd; text-align: left;">Tipo</th>
                                             <th style="padding: 0.75rem; border: 1px solid #ddd; text-align: left;">Módulo</th>
+                                            <th style="padding: 0.75rem; border: 1px solid #ddd; text-align: left;">Usuario</th>
+                                            <th style="padding: 0.75rem; border: 1px solid #ddd; text-align: left;">Ubicación</th>
                                             <th style="padding: 0.75rem; border: 1px solid #ddd; text-align: left;">Fecha y hora</th>
                                             <th style="padding: 0.75rem; border: 1px solid #ddd; text-align: center;">Acciones</th>
                                         </tr>
@@ -75,6 +77,8 @@
                                             <td style="padding: 0.75rem; border: 1px solid #ddd;"><strong>{{ formulario.codigo }}</strong></td>
                                             <td style="padding: 0.75rem; border: 1px solid #ddd;">{{ formulario.tipo }}</td>
                                             <td style="padding: 0.75rem; border: 1px solid #ddd;">{{ formulario.modulo }}</td>
+                                            <td style="padding: 0.75rem; border: 1px solid #ddd;">{{ formulario.usuario.nombre_completo if formulario.usuario else 'Usuario no disponible' }}</td>
+                                            <td style="padding: 0.75rem; border: 1px solid #ddd;">{{ formulario.ubicacion or 'Comercializadora AZ' }}</td>
                                             <td style="padding: 0.75rem; border: 1px solid #ddd;">{{ formulario.fecha_creacion.strftime('%d/%m/%Y %H:%M:%S') }}</td>
                                             <td style="padding: 0.75rem; border: 1px solid #ddd; text-align: center;">
                                                 {% if formulario.estado == 'borrador' %}

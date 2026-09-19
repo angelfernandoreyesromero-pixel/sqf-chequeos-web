@@ -1,16 +1,19 @@
 /* Estilos principales para SQF Chequeos Web */
 
 :root {
-    --color-fondo: #EDEAE0;
-    --color-panel: #F4F5F0;
-    --color-texto: #1E2422;
-    --color-naranja: #E4632B;
-    --color-verde: #2F7D5C;
-    --color-rojo: #C23B3B;
-    --color-ambar: #B98A22;
-    --color-barra: #6B4E71;
+    --color-fondo: #EEF1F5;
+    --color-panel: #F9FAFB;
+    --color-texto: #1F2B3D;
+    --color-primario: #1D3B74;
+    --color-primario-oscuro: #142D57;
+    --color-primario-claro: #E6EEFF;
+    --color-verde: #3C8A67;
+    --color-rojo: #C95A5A;
+    --color-ambar: #C18B2F;
+    --color-barra: #1D3B74;
     --color-barra-texto: #FFFFFF;
-    --color-fila-hover: #E2DFD4;
+    --color-fila-hover: #EDF3FF;
+    --color-borde: #D9E2F2;
 }
 
 * {
@@ -28,18 +31,19 @@ body {
 
 /* Barra superior */
 .navbar {
-    background-color: var(--color-barra);
+    background: linear-gradient(135deg, var(--color-barra) 0%, var(--color-primario-oscuro) 100%);
     color: var(--color-barra-texto);
     padding: 1rem 2rem;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    box-shadow: 0 2px 8px rgba(20, 45, 87, 0.2);
 }
 
 .navbar h1 {
     font-size: 1.5rem;
-    font-weight: 600;
+    font-weight: 700;
+    letter-spacing: 0.02em;
 }
 
 .navbar a {
@@ -47,12 +51,13 @@ body {
     text-decoration: none;
     margin-left: 2rem;
     padding: 0.5rem 1rem;
-    border-radius: 4px;
-    transition: background-color 0.2s;
+    border-radius: 6px;
+    transition: background-color 0.2s, transform 0.2s;
 }
 
 .navbar a:hover {
-    background-color: rgba(255,255,255,0.1);
+    background-color: rgba(255,255,255,0.12);
+    transform: translateY(-1px);
 }
 
 /* Contenedor principal */
@@ -65,16 +70,17 @@ body {
 /* Tarjetas */
 .card {
     background-color: var(--color-panel);
-    border: 1px solid #ddd;
-    border-radius: 8px;
+    border: 1px solid var(--color-borde);
+    border-radius: 12px;
     padding: 1.5rem;
     margin-bottom: 1.5rem;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-    transition: box-shadow 0.2s;
+    box-shadow: 0 3px 8px rgba(20, 45, 87, 0.05);
+    transition: box-shadow 0.2s, transform 0.2s;
 }
 
 .card:hover {
-    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    box-shadow: 0 8px 18px rgba(20, 45, 87, 0.09);
+    transform: translateY(-2px);
 }
 
 /* Formularios */
@@ -116,8 +122,8 @@ input[type="time"]:focus,
 select:focus,
 textarea:focus {
     outline: none;
-    border-color: var(--color-naranja);
-    box-shadow: 0 0 0 3px rgba(228, 99, 43, 0.1);
+    border-color: var(--color-primario);
+    box-shadow: 0 0 0 3px rgba(31, 62, 122, 0.12);
 }
 
 textarea {
@@ -140,12 +146,12 @@ textarea {
 }
 
 .btn-primary {
-    background-color: var(--color-naranja);
+    background: linear-gradient(135deg, var(--color-primario) 0%, var(--color-primario-oscuro) 100%);
     color: white;
 }
 
 .btn-primary:hover {
-    background-color: #d74b1f;
+    background: linear-gradient(135deg, var(--color-primario-oscuro) 0%, var(--color-primario) 100%);
 }
 
 .btn-success {
