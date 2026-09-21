@@ -39,6 +39,17 @@
         <a href="{{ url_for('historial') }}" class="btn btn-secondary">Limpiar</a>
     </form>
 
+    {% if es_admin %}
+    <div class="historial-acciones" data-historial-actions>
+        <button type="button" class="btn btn-primary" data-exportar-seleccionados disabled>Exportar seleccionados</button>
+        <form method="POST" action="{{ url_for('eliminar_formularios_multiples') }}" data-eliminar-seleccionados>
+            <input type="hidden" name="next" value="{{ request.full_path }}">
+            <button type="submit" class="btn btn-danger" disabled>Eliminar seleccionados</button>
+        </form>
+        <span data-seleccion-resumen>0 seleccionados</span>
+    </div>
+    {% endif %}
+
     {% if grupos %}
     <div style="margin-top: 1.5rem;">
         {% for grupo_anio in grupos %}
@@ -62,6 +73,9 @@
                                 <table style="width: 100%; border-collapse: collapse; margin-top: 0.5rem;">
                                     <thead>
                                         <tr style="background: #6B4E71; color: white;">
+                                            {% if es_admin %}
+                                            <th style="padding: 0.75rem; border: 1px solid #ddd; text-align: center;"><input type="checkbox" data-seleccionar-todos aria-label="Seleccionar todos los formularios"></th>
+                                            {% endif %}
                                             <th style="padding: 0.75rem; border: 1px solid #ddd; text-align: left;">Código</th>
                                             <th style="padding: 0.75rem; border: 1px solid #ddd; text-align: left;">Tipo</th>
                                             <th style="padding: 0.75rem; border: 1px solid #ddd; text-align: left;">Módulo</th>
@@ -74,6 +88,9 @@
                                     <tbody>
                                         {% for formulario in grupo_dia.formularios %}
                                         <tr style="border: 1px solid #ddd;">
+                                            {% if es_admin %}
+                                            <td style="padding: 0.75rem; border: 1px solid #ddd; text-align: center;"><input type="checkbox" name="formulario_ids" value="{{ formulario.id }}" data-formulario-seleccionado data-descarga="{{ url_for('descargar_pdf', formulario_id=formulario.id) if formulario.pdf_url else '' }}" aria-label="Seleccionar {{ formulario.codigo }}"></td>
+                                            {% endif %}
                                             <td style="padding: 0.75rem; border: 1px solid #ddd;"><strong>{{ formulario.codigo }}</strong></td>
                                             <td style="padding: 0.75rem; border: 1px solid #ddd;">{{ formulario.tipo }}</td>
                                             <td style="padding: 0.75rem; border: 1px solid #ddd;">{{ formulario.modulo }}</td>
@@ -87,12 +104,6 @@
                                                 <a href="{{ url_for('descargar_pdf', formulario_id=formulario.id) }}" class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.9rem; text-decoration: none; display: inline-block;">Descargar</a>
                                                 {% else %}
                                                 <span style="color: #999; font-size: 0.85rem;">PDF no disponible</span>
-                                                {% endif %}
-                                                {% if es_admin %}
-                                                <form method="POST" action="{{ url_for('eliminar_formulario', formulario_id=formulario.id) }}" style="display: inline; margin-left: 0.5rem;" onsubmit="return confirm('¿Deseas eliminar este registro y su PDF?');">
-                                                    <input type="hidden" name="next" value="{{ request.full_path }}">
-                                                    <button type="submit" class="btn btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.9rem;">Eliminar</button>
-                                                </form>
                                                 {% endif %}
                                             </td>
                                         </tr>
@@ -116,4 +127,70 @@
     </div>
     {% endif %}
 </div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+{% if es_admin %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const checks = Array.from(document.querySelectorAll('[data-formulario-seleccionado]'));
+    const selectAll = Array.from(document.querySelectorAll('[data-seleccionar-todos]'));
+    const exportButton = document.querySelector('[data-exportar-seleccionados]');
+    const deleteForm = document.querySelector('[data-eliminar-seleccionados]');
+    const deleteButton = deleteForm ? deleteForm.querySelector('button[type="submit"]') : null;
+    const summary = document.querySelector('[data-seleccion-resumen]');
+
+    function selectedChecks() {
+        return checks.filter(function (check) { return check.checked; });
+    }
+
+    function updateActions() {
+        const selected = selectedChecks();
+        const hasSelection = selected.length > 0;
+        exportButton.disabled = !hasSelection;
+        deleteButton.disabled = !hasSelection;
+        summary.textContent = selected.length + (selected.length === 1 ? ' seleccionado' : ' seleccionados');
+        selectAll.forEach(function (checkbox) {
+            checkbox.checked = checks.length > 0 && selected.length === checks.length;
+            checkbox.indeterminate = selected.length > 0 && selected.length < checks.length;
+        });
+    }
+
+    checks.forEach(function (check) {
+        check.addEventListener('change', updateActions);
+    });
+    selectAll.forEach(function (checkbox) {
+        checkbox.addEventListener('change', function () {
+            checks.forEach(function (item) { item.checked = checkbox.checked; });
+            updateActions();
+        });
+    });
+    exportButton.addEventListener('click', function () {
+        selectedChecks().map(function (check) { return check.dataset.descarga; }).filter(Boolean).forEach(function (url) {
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = '';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+        });
+    });
+    deleteForm.addEventListener('submit', function (event) {
+        if (!confirm('La información eliminada no se podrá recuperar. ¿Estás seguro de eliminar los registros seleccionados?')) {
+            event.preventDefault();
+            return;
+        }
+        selectedChecks().forEach(function (check) {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'formulario_ids';
+            input.value = check.value;
+            deleteForm.appendChild(input);
+        });
+    });
+    updateActions();
+});
+</script>
+{% endif %}
 {% endblock %}

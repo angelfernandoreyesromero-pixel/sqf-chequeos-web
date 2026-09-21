@@ -570,6 +570,28 @@ def eliminar_formulario(formulario_id):
 
     return redirect(request.form.get('next') or url_for('historial'))
 
+
+@app.route('/historial/eliminar-multiples', methods=['POST'])
+@admin_required
+def eliminar_formularios_multiples():
+    """Eliminar varios formularios y sus PDFs únicamente como administrador."""
+    ids = request.form.getlist('formulario_ids')
+    formularios = Formulario.query.filter(Formulario.id.in_(ids)).all() if ids else []
+
+    for formulario_obj in formularios:
+        pdf_url = formulario_obj.pdf_url
+        registrar_auditoria('eliminar_formulario', 'formularios', formulario_obj.id)
+        db.session.delete(formulario_obj)
+        if pdf_url:
+            ruta_pdf = os.path.join(app.static_folder, pdf_url)
+            if os.path.isfile(ruta_pdf):
+                os.remove(ruta_pdf)
+
+    if formularios:
+        db.session.commit()
+
+    return redirect(request.form.get('next') or url_for('historial'))
+
 # ============================================================================
 # MANEJO DE ERRORES
 # ============================================================================
@@ -668,5 +690,9 @@ if __name__ == '__main__':
     print("📍 Accede a: http://localhost:5000")
     print("📝 Usa las credenciales de prueba mostradas arriba\n")
     
-    app.run(debug=app.config['DEBUG'], host=os.getenv('APP_HOST', '127.0.0.1'), port=5000)
+    app.run(
+        debug=app.config['DEBUG'],
+        host=os.getenv('APP_HOST', '0.0.0.0'),
+        port=int(os.getenv('PORT', '5000')),
+    )
     
