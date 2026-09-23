@@ -41,7 +41,9 @@
 
     {% if es_admin %}
     <div class="historial-acciones" data-historial-actions>
-        <button type="button" class="btn btn-primary" data-exportar-seleccionados disabled>Exportar seleccionados</button>
+        <form method="POST" action="{{ url_for('descargar_formularios_multiples') }}" data-descargar-seleccionados>
+            <button type="submit" class="btn btn-primary" data-exportar-seleccionados disabled>Descargar seleccionados</button>
+        </form>
         <form method="POST" action="{{ url_for('eliminar_formularios_multiples') }}" data-eliminar-seleccionados>
             <input type="hidden" name="next" value="{{ request.full_path }}">
             <button type="submit" class="btn btn-danger" disabled>Eliminar seleccionados</button>
@@ -137,6 +139,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const checks = Array.from(document.querySelectorAll('[data-formulario-seleccionado]'));
     const selectAll = Array.from(document.querySelectorAll('[data-seleccionar-todos]'));
     const exportButton = document.querySelector('[data-exportar-seleccionados]');
+    const downloadForm = document.querySelector('[data-descargar-seleccionados]');
     const deleteForm = document.querySelector('[data-eliminar-seleccionados]');
     const deleteButton = deleteForm ? deleteForm.querySelector('button[type="submit"]') : null;
     const summary = document.querySelector('[data-seleccion-resumen]');
@@ -166,14 +169,13 @@ document.addEventListener('DOMContentLoaded', function () {
             updateActions();
         });
     });
-    exportButton.addEventListener('click', function () {
-        selectedChecks().map(function (check) { return check.dataset.descarga; }).filter(Boolean).forEach(function (url) {
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = '';
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
+    downloadForm.addEventListener('submit', function (event) {
+        selectedChecks().forEach(function (check) {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'formulario_ids';
+            input.value = check.value;
+            downloadForm.appendChild(input);
         });
     });
     deleteForm.addEventListener('submit', function (event) {

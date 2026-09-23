@@ -9,7 +9,7 @@
     {% if entry.titulo_linea2 %}<p>{{ entry.titulo_linea2 }}</p>{% endif %}
     <small style="color: #999;">{{ entry.edicion }} - {{ entry.fecha_edicion }}</small>
 
-    {% if codigo == 'R-10' and borrador_id %}
+    {% if codigo in ['R-10', 'R-39', 'R-71'] and borrador_id %}
     <p style="padding: 0.75rem; background: #fff3cd; border: 1px solid #ffe69c;">Borrador abierto. Las fotos guardadas se conservarán.</p>
     {% endif %}
     <form id="formDiario" method="POST" enctype="multipart/form-data" novalidate style="margin-top: 2rem;">
@@ -18,6 +18,7 @@
             <label>Fecha y hora del llenado</label>
             <input type="text" name="fecha" value="{{ fecha_actual }}" readonly>
         </div>
+        {% if codigo not in ['R-28', 'R-50'] %}
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem;">
             <div class="form-group">
                 <label>Responsable</label>
@@ -28,6 +29,7 @@
                 <input type="text" name="supervisor" value="{{ borrador.get('supervisor', '') }}" required>
             </div>
         </div>
+        {% endif %}
 
         {% if entry.ubicacion_opciones %}
         <div class="form-group">
@@ -47,7 +49,281 @@
             <input type="text" name="producto" required>
         </div>
         {% endif %}
-        {% if codigo == 'R-01' %}
+        {% if codigo == 'R-28' %}
+        <h3>Objetivo</h3>
+        <p>Documentar todos los accidentes ocurridos dentro de la planta de empaque de productos cárnicos curados, asegurando que se lleven a cabo las acciones correctivas necesarias y se mantenga un entorno de trabajo seguro.</p>
+        <h3>Datos del accidente</h3>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(220px, 1fr)); gap: 0.75rem;">
+            <div class="form-group"><label>Fecha del accidente</label><input type="date" name="r28_fecha_accidente" value="{{ borrador.get('r28_fecha_accidente', '') }}" required></div>
+            <div class="form-group"><label>Hora del accidente</label><input type="time" name="r28_hora_accidente" value="{{ borrador.get('r28_hora_accidente', '') }}" required></div>
+            <div class="form-group"><label>Ubicación del accidente</label><input type="text" name="r28_ubicacion" value="{{ borrador.get('r28_ubicacion', '') }}" required></div>
+        </div>
+        <h3>Tipo de accidente</h3>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(240px, 1fr)); gap: 0.5rem;">
+            {% for tipo_accidente in ['Cortes y Lesiones Personales', 'Derrames de Productos Químicos', 'Contaminación Cruzada', 'Derrames de Productos Cárnicos', 'Caídas y Resbalones', 'Fuego o Explosiones', 'Temblores', 'Otros'] %}
+            <label><input type="checkbox" name="r28_tipo_{{ loop.index0 }}" value="{{ tipo_accidente }}"> {{ tipo_accidente }}{% if tipo_accidente == 'Otros' %}: <input type="text" name="r28_otros" style="width: 70%;">{% endif %}</label>
+            {% endfor %}
+        </div>
+        <h3>Descripción del accidente</h3>
+        <textarea name="r28_descripcion" rows="5" placeholder="Describa detalladamente cómo ocurrió el accidente">{{ borrador.get('r28_descripcion', '') }}</textarea>
+        <h3>Información del personal afectado</h3>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(240px, 1fr)); gap: 0.75rem;"><div class="form-group"><label>Nombre del empleado</label><input type="text" name="r28_empleado" value="{{ borrador.get('r28_empleado', '') }}"></div><div class="form-group"><label>Departamento</label><input type="text" name="r28_departamento" value="{{ borrador.get('r28_departamento', '') }}"></div></div>
+        <div class="form-group"><label>Descripción de la lesión (si aplica)</label><textarea name="r28_lesion" rows="3">{{ borrador.get('r28_lesion', '') }}</textarea></div>
+        <h3>Acciones inmediatas tomadas</h3>
+        <textarea name="r28_acciones_inmediatas" rows="4" placeholder="Describa las acciones tomadas inmediatamente después del accidente">{{ borrador.get('r28_acciones_inmediatas', '') }}</textarea>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(200px, 1fr)); gap: 0.75rem;"><div class="form-group"><label>¿Se aplicaron primeros auxilios?</label><select name="r28_primeros_auxilios"><option value="">Seleccionar</option><option>Sí</option><option>No</option></select></div><div class="form-group"><label>¿Se llamó a emergencias?</label><select name="r28_emergencias"><option value="">Seleccionar</option><option>Sí</option><option>No</option></select></div><div class="form-group"><label>Número de emergencias</label><input type="text" name="r28_numero_emergencias" value="{{ borrador.get('r28_numero_emergencias', '') }}"></div></div>
+        <h3>Limpieza y desinfección</h3><textarea name="r28_limpieza" rows="4" placeholder="Describa las medidas de limpieza y desinfección">{{ borrador.get('r28_limpieza', '') }}</textarea>
+        <h3>Evaluación y acción correctiva</h3>
+        <textarea name="r28_evaluacion" rows="4" placeholder="Describa la evaluación del accidente y las medidas correctivas">{{ borrador.get('r28_evaluacion', '') }}</textarea>
+        <div class="form-group"><label>¿Se identificaron causas raíz?</label><select name="r28_causas_raiz"><option value="">Seleccionar</option><option>Sí</option><option>No</option></select></div>
+        <textarea name="r28_medidas_correctivas" rows="4" placeholder="Medidas correctivas implementadas">{{ borrador.get('r28_medidas_correctivas', '') }}</textarea>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(280px, 1fr)); gap: 1rem;"><div class="form-group"><label>Firma del empleado afectado</label><canvas id="r28_firma_empleado" data-firma data-form-field="r28_firma_empleado" width="400" height="120" style="width: 100%; height: 120px;"></canvas><button type="button" onclick="limpiarFirma('r28_firma_empleado')" class="btn btn-secondary">Limpiar firma</button><input type="date" name="r28_fecha_firma_empleado"></div><div class="form-group"><label>Firma del supervisor</label><canvas id="r28_firma_supervisor" data-firma data-form-field="r28_firma_supervisor" width="400" height="120" style="width: 100%; height: 120px;"></canvas><button type="button" onclick="limpiarFirma('r28_firma_supervisor')" class="btn btn-secondary">Limpiar firma</button><input type="date" name="r28_fecha_firma_supervisor"></div></div>
+        {% elif codigo == 'R-74' %}
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(240px, 1fr)); gap: .75rem; margin: 1rem 0;"><div class="form-group"><label>Mes</label><input type="text" name="r74_mes" value="{{ borrador.get('r74_mes', '') }}" required></div><div class="form-group"><label>Año</label><input type="text" name="r74_anio" value="{{ borrador.get('r74_anio', '') }}" required></div></div>
+        <div class="form-group"><label>Nombre responsable</label><input type="text" name="r74_responsable" value="{{ borrador.get('r74_responsable', usuario.nombre_completo) }}" required></div>
+        <div class="form-group"><label>Nombre verificador</label><input type="text" name="r74_verificador" value="{{ borrador.get('r74_verificador', '') }}" required></div>
+        <div style="overflow-x: auto; margin: 1rem 0;"><table style="width: 100%; min-width: 1250px; border-collapse: collapse;"><thead><tr style="background: #F4F5F0;"><th>Fecha</th><th>Horario del lavado de manos</th>{% for colaborador in entry.colaboradores %}<th>{{ colaborador }}</th>{% endfor %}<th>Observaciones</th><th>Firma responsable</th><th>Firma verificación</th></tr></thead><tbody>
+        {% for bloque in range(entry.bloques) %}{% for horario in entry.horarios %}{% set fila = loop.index0 %}<tr>{% if fila == 0 %}<td rowspan="5"><input type="date" name="r74_bloque_{{ bloque }}_fecha" value="{{ borrador.get('r74_bloque_' ~ bloque ~ '_fecha', '') }}"></td>{% endif %}<td>{{ horario }}</td>{% for colaborador in entry.colaboradores %}{% set colaborador_idx = loop.index0 %}<td style="text-align:center;"><input type="checkbox" name="r74_{{ bloque }}_{{ fila }}_colaborador_{{ colaborador_idx }}" value="CUMPLE" {% if borrador.get('r74_' ~ bloque ~ '_' ~ fila ~ '_colaborador_' ~ colaborador_idx) == 'CUMPLE' %}checked{% endif %}></td>{% endfor %}{% if fila == 0 %}<td rowspan="5"><input type="text" name="r74_bloque_{{ bloque }}_observaciones" value="{{ borrador.get('r74_bloque_' ~ bloque ~ '_observaciones', '') }}"></td><td rowspan="5"><canvas id="r74_firma_responsable_{{ bloque }}" data-firma data-form-field="r74_firma_responsable_{{ bloque }}" data-firma-inicial="{{ borrador.get('r74_firma_responsable_' ~ bloque, '') }}" width="130" height="70" style="width:130px;height:70px;"></canvas></td><td rowspan="5"><canvas id="r74_firma_verificacion_{{ bloque }}" data-firma data-form-field="r74_firma_verificacion_{{ bloque }}" data-firma-inicial="{{ borrador.get('r74_firma_verificacion_' ~ bloque, '') }}" width="130" height="70" style="width:130px;height:70px;"></canvas></td>{% endif %}</tr>{% endfor %}<tr><td colspan="12" style="height: 3px; border-top: 4px solid #111;"></td></tr>{% endfor %}
+        </tbody></table></div><p>Marque según corresponda: ✓ Cumple &nbsp; X No Cumple &nbsp; N/A No Aplica</p>
+        {% elif codigo == 'R-53' %}
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(240px, 1fr)); gap: .75rem; margin: 1rem 0;"><div class="form-group"><label>Mes</label><input type="text" name="r53_mes" value="{{ borrador.get('r53_mes', '') }}" required></div><div class="form-group"><label>Año</label><input type="text" name="r53_anio" value="{{ borrador.get('r53_anio', '') }}" required></div></div>
+        <div style="overflow-x: auto; margin: 1rem 0;"><table style="width: 100%; min-width: 1350px; border-collapse: collapse;"><thead><tr style="background: #F4F5F0;">{% for encabezado in ['Fecha', 'Código del Equipo', 'Tipo de Equipo', 'Ubicación', 'Patrón Utilizado', 'Valor Esperado', 'Valor Medido (1)', 'Desviación (%) o (°C)', 'Cumple Tolerancia (Sí/No)', 'Estado del Equipo', 'Firma del verificador', 'Observaciones'] %}<th style="padding: .5rem; border: 1px solid #ddd;">{{ encabezado }}</th>{% endfor %}</tr></thead><tbody>
+        {% for fila in range(entry.filas) %}<tr>{% for columna in range(10) %}<td style="padding: .25rem; border: 1px solid #ddd;"><input type="text" name="r53_fila_{{ fila }}_{{ columna }}" value="{{ borrador.get('r53_fila_' ~ fila ~ '_' ~ columna, '') }}" style="width: 100%; min-width: 100px;"></td>{% endfor %}<td style="padding: .25rem; border: 1px solid #ddd; min-width: 150px;"><canvas id="r53_firma_{{ fila }}" data-firma data-form-field="r53_firma_{{ fila }}" data-firma-inicial="{{ borrador.get('r53_firma_' ~ fila, '') }}" width="130" height="50" style="width:130px;height:50px;"></canvas></td><td style="padding: .25rem; border: 1px solid #ddd;"><input type="text" name="r53_fila_{{ fila }}_11" value="{{ borrador.get('r53_fila_' ~ fila ~ '_11', '') }}" style="width:100%;min-width:130px;"></td></tr>{% endfor %}
+        </tbody></table></div>
+        <div style="margin-top: 1rem;"><strong>TERMÓMETROS</strong>{% for equipo in entry.equipos %}<p>{{ equipo[0] }} &nbsp;&nbsp; {{ equipo[1] }} &nbsp;&nbsp; {{ equipo[2] }} &nbsp;&nbsp; ({{ equipo[3] }})</p>{% endfor %}<p>Rangos de aceptación: Termómetro T ≤ ±1 °C &nbsp;&nbsp; SI CUMPLE / NO CUMPLE</p></div>
+        {% elif codigo == 'R-50' %}
+        <p>El empleado firma cada casilla cuando haya finalizado la tarea.</p>
+        {% for seccion in entry.secciones_limpieza %}
+        {% set seccion_idx = loop.index0 %}
+        <h3>{{ seccion.titulo }} - {{ seccion.descripcion }} - Limpieza y Desinfección</h3>
+        <div style="overflow-x: auto; margin: 1rem 0;">
+            <table style="width: 100%; min-width: 1050px; border-collapse: collapse;">
+                <thead><tr style="background: #F4F5F0;">
+                    <th style="padding: 0.5rem; border: 1px solid #ddd;">Semana No.</th><th style="padding: 0.5rem; border: 1px solid #ddd;">Fecha</th>
+                    {% for control in entry.controles_limpieza %}<th style="padding: 0.5rem; border: 1px solid #ddd;">{{ control }}</th>{% endfor %}
+                    <th style="padding: 0.5rem; border: 1px solid #ddd;">Firma Empleado</th><th style="padding: 0.5rem; border: 1px solid #ddd;">Vo.Bo. supervisor</th><th style="padding: 0.5rem; border: 1px solid #ddd;">Observaciones y soluciones</th>
+                </tr></thead>
+                <tbody>
+                {% for semana in range(entry.semanas) %}
+                <tr><td style="padding: 0.5rem; border: 1px solid #ddd;">{{ semana + 1 }}</td>
+                    <td style="padding: 0.25rem; border: 1px solid #ddd;"><input type="date" name="r50_{{ seccion.codigo }}_{{ semana }}_fecha" value="{{ borrador.get('r50_' ~ seccion.codigo ~ '_' ~ semana ~ '_fecha', '') }}"></td>
+                    {% for control in entry.controles_limpieza %}
+                    {% set control_idx = loop.index0 %}
+                    <td style="padding: 0.25rem; border: 1px solid #ddd; text-align: center;"><input type="checkbox" name="r50_{{ seccion.codigo }}_{{ semana }}_control_{{ control_idx }}" value="CUMPLE" {% if borrador.get('r50_' ~ seccion.codigo ~ '_' ~ semana ~ '_control_' ~ control_idx) == 'CUMPLE' %}checked{% endif %}></td>
+                    {% endfor %}
+                    <td style="padding: 0.25rem; border: 1px solid #ddd;"><canvas id="r50_{{ seccion.codigo }}_{{ semana }}_firma_empleado" data-firma data-form-field="r50_{{ seccion.codigo }}_{{ semana }}_firma_empleado" data-firma-inicial="{{ borrador.get('r50_' ~ seccion.codigo ~ '_' ~ semana ~ '_firma_empleado', '') }}" width="130" height="50" style="width: 130px; height: 50px;"></canvas></td>
+                    <td style="padding: 0.25rem; border: 1px solid #ddd;"><canvas id="r50_{{ seccion.codigo }}_{{ semana }}_firma_supervisor" data-firma data-form-field="r50_{{ seccion.codigo }}_{{ semana }}_firma_supervisor" data-firma-inicial="{{ borrador.get('r50_' ~ seccion.codigo ~ '_' ~ semana ~ '_firma_supervisor', '') }}" width="130" height="50" style="width: 130px; height: 50px;"></canvas></td>
+                    <td style="padding: 0.25rem; border: 1px solid #ddd;"><input type="text" name="r50_{{ seccion.codigo }}_{{ semana }}_observaciones" value="{{ borrador.get('r50_' ~ seccion.codigo ~ '_' ~ semana ~ '_observaciones', '') }}"></td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endfor %}
+        <h3>Verificación</h3>
+        <div style="overflow-x: auto; margin: 1rem 0;"><table style="width: 100%; min-width: 900px; border-collapse: collapse;"><thead><tr style="background: #F4F5F0;"><th>Aspecto por verificar</th><th>Cumple</th><th>No cumple</th></tr></thead><tbody>
+        {% for aspecto in entry.aspectos_verificacion %}{% set aspecto_idx = loop.index0 %}<tr><td style="padding: 0.5rem; border: 1px solid #ddd;">{{ aspecto }}</td><td style="text-align: center; border: 1px solid #ddd;"><input type="radio" name="r50_verificacion_{{ aspecto_idx }}" value="CUMPLE"></td><td style="text-align: center; border: 1px solid #ddd;"><input type="radio" name="r50_verificacion_{{ aspecto_idx }}" value="NO CUMPLE"></td></tr>{% endfor %}
+        </tbody></table></div>
+        <div class="form-group"><label>Observaciones</label><textarea name="r50_observaciones">{{ borrador.get('r50_observaciones', '') }}</textarea></div>
+        <div class="form-group"><label>Acciones correctivas (ejecutadas)</label><textarea name="r50_acciones_correctivas">{{ borrador.get('r50_acciones_correctivas', '') }}</textarea></div>
+        <div class="form-group"><label>Fecha de verificación</label><input type="date" name="r50_fecha_verificacion" value="{{ borrador.get('r50_fecha_verificacion', '') }}"></div>
+        <div class="form-group"><label>Verificado por</label><input type="text" name="r50_verificado_por" value="{{ borrador.get('r50_verificado_por', '') }}"></div>
+        <div class="form-group"><label>Firma de verificación</label><canvas id="r50_firma_verificacion" data-firma data-form-field="r50_firma_verificacion" data-firma-inicial="{{ borrador.get('r50_firma_verificacion', '') }}" width="400" height="120" style="width: 100%; height: 120px;"></canvas></div>
+        {% elif codigo == 'R-21' %}
+        <div style="margin: 1rem 0; line-height: 1.5;">
+            <p><strong>Objetivo:</strong></p>
+            <p>Garantizar la calidad e inocuidad de los productos procesados y empacados en Comercializadora AZ por medio de la revisión aleatoria basado en la tabla militar de monitoreo.</p>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(260px, 1fr)); gap: 0.75rem; margin: 1rem 0;">
+            <div class="form-group"><label>Fecha</label><input type="date" name="r21_fecha" value="{{ borrador.get('r21_fecha', '') }}" required></div>
+            <div class="form-group"><label>Nombre del responsable</label><input type="text" name="r21_responsable" value="{{ borrador.get('r21_responsable', usuario.nombre_completo) }}" required></div>
+        </div>
+        <div style="overflow-x: auto; margin: 1rem 0;">
+            <table style="width: 100%; min-width: 1100px; border-collapse: collapse;">
+                <thead><tr style="background: #F4F5F0;">
+                    {% for encabezado in ['Fecha', 'Producto', 'Cantidad producidas', 'Cantidad monitoreada', 'Errores encontrados', 'Detalle de error', 'Acción correctiva', 'Liberación o rechazo del lote'] %}
+                    <th style="padding: 0.5rem; border: 1px solid #ddd;">{{ encabezado }}</th>
+                    {% endfor %}
+                </tr></thead>
+                <tbody>
+                    {% for fila in range(entry.filas) %}
+                    <tr>{% for columna in range(8) %}
+                        <td style="padding: 0.25rem; border: 1px solid #ddd;"><input type="text" name="r21_fila_{{ fila }}_{{ columna }}" value="{{ borrador.get('r21_fila_' ~ fila ~ '_' ~ columna, '') }}" style="width: 100%; min-width: 110px;"></td>
+                    {% endfor %}</tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(320px, 1fr)); gap: 1rem; margin: 1rem 0;">
+            <div class="form-group"><label>Firma de responsable</label><canvas id="r21_firma_responsable" data-firma data-form-field="r21_firma_responsable" width="400" height="120" style="width: 100%; height: 120px;"></canvas><button type="button" onclick="limpiarFirma('r21_firma_responsable')" class="btn btn-secondary">Limpiar firma</button></div>
+            <div class="form-group"><label>Nombre y firma de verificación</label><canvas id="r21_firma_verificacion" data-firma data-form-field="r21_firma_verificacion" width="400" height="120" style="width: 100%; height: 120px;"></canvas><button type="button" onclick="limpiarFirma('r21_firma_verificacion')" class="btn btn-secondary">Limpiar firma</button></div>
+        </div>
+        <h3>Tabla nivel de calidad aceptable</h3>
+        <div style="overflow-x: auto; margin: 1rem auto; max-width: 760px;">
+            <table style="width: 100%; border-collapse: collapse;">
+                <thead><tr style="background: #F4F5F0;">{% for encabezado in ['Rango de muestreo', 'Tamaño de la muestra', 'Aceptación', 'Rechazo', 'Acción si se rechaza'] %}<th style="padding: 0.5rem; border: 1px solid #ddd;">{{ encabezado }}</th>{% endfor %}</tr></thead>
+                <tbody>
+                    {% for fila in [('0 - 25', '1', '', '', 'revisar todo el lote'), ('26 - 50', '3', '3', '1', 'revisar todo el lote'), ('51 - 75', '4', '4', '1', 'revisar todo el lote'), ('76 - 100', '5', '5', '1', 'revisar todo el lote'), ('101 - 200', '10', '10', '1', 'revisar todo el lote'), ('201 - 500', '25', '25', '1', 'revisar todo el lote'), ('501 - 1000', '50', '50', '1', 'revisar todo el lote'), ('1001 - 3500', '175', '175', '1', 'revisar todo el lote')] %}<tr>{% for valor in fila %}<td style="padding: 0.35rem; border: 1px solid #ddd;">{{ valor }}</td>{% endfor %}</tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p><strong>Criterios para evaluar:</strong></p><ul><li>Presentación, vacío, fecha, lote, logo o etiqueta y presencia de algún contaminante.</li></ul>
+        {% elif codigo == 'R-39' %}
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(260px, 1fr)); gap: 0.75rem; margin: 1rem 0;">
+            <div class="form-group"><label>Mes</label><input type="text" name="r39_mes" value="{{ borrador.get('r39_mes', '') }}" required></div>
+            <div class="form-group"><label>Placas del camión</label><input type="text" name="r39_placas" value="{{ borrador.get('r39_placas', '') }}" required></div>
+        </div>
+        <h3>Registro semanal</h3>
+        <div style="overflow-x: auto; margin: 1rem 0;">
+            <table style="width: 100%; min-width: 1150px; border-collapse: collapse;">
+                <thead>
+                    <tr style="background: #F4F5F0;">
+                        {% for encabezado in ['Semana', 'Día', 'Fecha', 'Temperatura tomada inicio', 'Hora inicio', 'Temperatura tomada final', 'Hora final', 'Firma Responsable', 'Firma de verificación'] %}
+                        <th style="padding: 0.5rem; border: 1px solid #ddd;">{{ encabezado }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for dia in entry.dias %}
+                    {% set fila = loop.index0 %}
+                    <tr>
+                        <td style="padding: 0.25rem; border: 1px solid #ddd;"><input type="text" name="r39_semana_{{ fila }}" value="{{ borrador.get('r39_semana_' ~ fila, '') }}" style="width: 70px;"></td>
+                        <td style="padding: 0.5rem; border: 1px solid #ddd; text-align: center;">{{ dia }}</td>
+                        <td style="padding: 0.25rem; border: 1px solid #ddd;"><input type="date" name="r39_fecha_{{ fila }}" value="{{ borrador.get('r39_fecha_' ~ fila, '') }}"></td>
+                        <td style="padding: 0.25rem; border: 1px solid #ddd;"><input type="text" name="r39_temp_inicio_{{ fila }}" value="{{ borrador.get('r39_temp_inicio_' ~ fila, '') }}" placeholder="°C"></td>
+                        <td style="padding: 0.25rem; border: 1px solid #ddd;"><input type="time" name="r39_hora_inicio_{{ fila }}" value="{{ borrador.get('r39_hora_inicio_' ~ fila, '') }}"></td>
+                        <td style="padding: 0.25rem; border: 1px solid #ddd;"><input type="text" name="r39_temp_final_{{ fila }}" value="{{ borrador.get('r39_temp_final_' ~ fila, '') }}" placeholder="°C"></td>
+                        <td style="padding: 0.25rem; border: 1px solid #ddd;"><input type="time" name="r39_hora_final_{{ fila }}" value="{{ borrador.get('r39_hora_final_' ~ fila, '') }}"></td>
+                        <td style="padding: 0.25rem; border: 1px solid #ddd; min-width: 170px;">
+                            <canvas id="r39_firma_responsable_{{ fila }}" data-firma data-form-field="r39_firma_responsable_{{ fila }}" data-firma-inicial="{{ borrador.get('r39_firma_responsable_' ~ fila, '') }}" width="150" height="55" style="width: 150px; height: 55px;"></canvas>
+                            <button type="button" onclick="limpiarFirma('r39_firma_responsable_{{ fila }}')" class="btn btn-secondary">Limpiar</button>
+                        </td>
+                        <td style="padding: 0.25rem; border: 1px solid #ddd; min-width: 170px;">
+                            <canvas id="r39_firma_verificacion_{{ fila }}" data-firma data-form-field="r39_firma_verificacion_{{ fila }}" data-firma-inicial="{{ borrador.get('r39_firma_verificacion_' ~ fila, '') }}" width="150" height="55" style="width: 150px; height: 55px;"></canvas>
+                            <button type="button" onclick="limpiarFirma('r39_firma_verificacion_{{ fila }}')" class="btn btn-secondary">Limpiar</button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% elif codigo == 'R-07' %}
+        <h3>Datos de recepción</h3>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(220px, 1fr)); gap: 0.75rem; margin: 1rem 0;">
+            {% for campo in entry.campos_recepcion %}
+            <div class="form-group">
+                <label>{{ campo }}</label>
+                <input type="text" name="r07_recepcion_{{ loop.index0 }}" value="{{ borrador.get('r07_recepcion_' ~ loop.index0, '') }}" required>
+            </div>
+            {% endfor %}
+        </div>
+        <h3>Productos recibidos</h3>
+        <div style="overflow-x: auto; margin: 1rem 0;">
+            <table style="width: 100%; min-width: 1050px; border-collapse: collapse;">
+                <thead>
+                    <tr style="background: #F4F5F0;">
+                        {% for encabezado in ['Producto', 'Proveedor', 'Vencimiento', 'Lote', 'Presentación', 'Peso total (Kg, Lb, g etc.)', 'Unidades totales'] %}
+                        <th style="padding: 0.5rem; border: 1px solid #ddd;">{{ encabezado }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for fila in range(entry.filas_producto) %}
+                    <tr>
+                        {% for columna in range(7) %}
+                        <td style="padding: 0.25rem; border: 1px solid #ddd;">
+                            <input type="text" name="r07_producto_{{ fila }}_{{ columna }}" value="{{ borrador.get('r07_producto_' ~ fila ~ '_' ~ columna, '') }}" style="width: 100%; min-width: 120px;">
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <h3>Verificación de ingreso</h3>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(320px, 1fr)); gap: 1rem; margin: 1rem 0;">
+            {% for seccion in entry.secciones_control %}
+            {% set seccion_idx = loop.index0 %}
+            <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse;">
+                    <thead>
+                        <tr style="background: #F4F5F0;">
+                            <th style="padding: 0.5rem; border: 1px solid #ddd;">{{ seccion.titulo }}</th>
+                            <th style="padding: 0.5rem; border: 1px solid #ddd;">C</th>
+                            <th style="padding: 0.5rem; border: 1px solid #ddd;">NC</th>
+                            <th style="padding: 0.5rem; border: 1px solid #ddd;">NA</th>
+                            <th style="padding: 0.5rem; border: 1px solid #ddd;">Observaciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in seccion['items'] %}
+                        {% set fila = loop.index0 %}
+                        {% set estado = borrador.get('r07_control_' ~ seccion_idx ~ '_' ~ fila ~ '_estado', '') %}
+                        <tr>
+                            <td style="padding: 0.5rem; border: 1px solid #ddd;">{{ item }}</td>
+                            {% for opcion in ['C', 'NC', 'NA'] %}
+                            <td style="padding: 0.5rem; border: 1px solid #ddd; text-align: center;"><input type="radio" name="r07_control_{{ seccion_idx }}_{{ fila }}_estado" value="{{ opcion }}" {% if estado == opcion %}checked{% endif %}></td>
+                            {% endfor %}
+                            <td style="padding: 0.25rem; border: 1px solid #ddd;"><input type="text" name="r07_control_{{ seccion_idx }}_{{ fila }}_observaciones" value="{{ borrador.get('r07_control_' ~ seccion_idx ~ '_' ~ fila ~ '_observaciones', '') }}" style="width: 100%; min-width: 140px;"></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endfor %}
+        </div>
+        {% elif codigo == 'R-71' %}
+        <h3>Chequeo de revisión de ruta</h3>
+        {% for seccion in entry.secciones %}
+        {% set seccion_idx = loop.index0 %}
+        <div style="margin: 1.5rem 0; border: 1px solid #ddd; background: #F4F5F0;">
+            <h4 style="margin: 0; padding: 0.75rem 1rem; background: #e7e7e7; border-bottom: 1px solid #ddd;">{{ seccion['titulo'] }}</h4>
+            <div style="overflow-x: auto;">
+                <table style="width: 100%; min-width: 820px; border-collapse: collapse;">
+                    <thead>
+                        <tr style="background: #F4F5F0;">
+                            <th style="padding: 0.5rem; border: 1px solid #ddd; width: 50px;">#</th>
+                            <th style="padding: 0.5rem; border: 1px solid #ddd;">Aspecto por inspeccionar</th>
+                            {% if seccion.get('modo') == 'texto' %}
+                            <th colspan="2" style="padding: 0.5rem; border: 1px solid #ddd; width: 240px;">Valor</th>
+                            {% else %}
+                            <th style="padding: 0.5rem; border: 1px solid #ddd; width: 120px;">Cumple</th>
+                            <th style="padding: 0.5rem; border: 1px solid #ddd; width: 120px;">No cumple</th>
+                            {% endif %}
+                            <th style="padding: 0.5rem; border: 1px solid #ddd;">Observaciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in seccion['items'] %}
+                        {% set fila = loop.index0 %}
+                        {% set estado_guardado = borrador.get('r71_' ~ seccion_idx ~ '_' ~ fila ~ '_estado', '') %}
+                        {% set obs_guardada = borrador.get('r71_' ~ seccion_idx ~ '_' ~ fila ~ '_observaciones', '') %}
+                        <tr>
+                            <td style="padding: 0.5rem; border: 1px solid #ddd; text-align: center;">{{ loop.index }}</td>
+                            <td style="padding: 0.5rem; border: 1px solid #ddd;">{{ item }}</td>
+                            {% if seccion.get('modo') == 'texto' %}
+                            <td colspan="2" style="padding: 0.5rem; border: 1px solid #ddd;">
+                                <input type="text" name="r71_{{ seccion_idx }}_{{ fila }}_valor" value="{{ borrador.get('r71_' ~ seccion_idx ~ '_' ~ fila ~ '_valor', '') }}" placeholder="Escribir valor" style="width: 100%; min-width: 180px;">
+                            </td>
+                            {% else %}
+                            <td style="padding: 0.5rem; border: 1px solid #ddd; text-align: center;">
+                                <input type="radio" name="r71_{{ seccion_idx }}_{{ fila }}_estado" value="CUMPLE" {% if estado_guardado == 'CUMPLE' %}checked{% endif %}>
+                            </td>
+                            <td style="padding: 0.5rem; border: 1px solid #ddd; text-align: center;">
+                                <input type="radio" name="r71_{{ seccion_idx }}_{{ fila }}_estado" value="NO CUMPLE" {% if estado_guardado == 'NO CUMPLE' %}checked{% endif %}>
+                            </td>
+                            {% endif %}
+                            <td style="padding: 0.5rem; border: 1px solid #ddd;">
+                                <input type="text" name="r71_{{ seccion_idx }}_{{ fila }}_observaciones" value="{{ obs_guardada }}" placeholder="Observaciones" style="width: 100%; min-width: 180px;">
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endfor %}
+        {% elif codigo == 'R-01' %}
         <h3>Registro de monitoreo</h3>
         <div style="overflow-x: auto; margin: 1rem 0;">
             <table style="width: 100%; min-width: 900px; border-collapse: collapse;">
@@ -128,7 +404,7 @@
             <label>Observaciones generales</label>
             <textarea name="observaciones"></textarea>
         </div>
-        {% if codigo != 'R-01' %}
+        {% if codigo not in ['R-01', 'R-21', 'R-28', 'R-39', 'R-50', 'R-53', 'R-74'] %}
         <div class="form-group">
             <label>Firma del responsable</label>
             <canvas id="canvasFirmaResp" width="400" height="150" data-firma></canvas>
@@ -140,10 +416,10 @@
             <button type="button" onclick="limpiarFirma('canvasFirmaSup')" class="btn btn-secondary">Limpiar firma</button>
         </div>
         {% endif %}
-        {% if codigo == 'R-10' %}
+        {% if codigo in ['R-10', 'R-39', 'R-50', 'R-53', 'R-74', 'R-71'] %}
         <button type="button" id="guardarBorrador" class="btn btn-secondary">GUARDAR BORRADOR</button>
         {% endif %}
-        <button type="submit" class="btn btn-primary btn-block">{% if codigo == 'R-10' %}FINALIZAR REGISTRO{% else %}GUARDAR CHEQUEO DIARIO{% endif %}</button>
+        <button type="submit" class="btn btn-primary btn-block">{% if codigo == 'R-10' %}FINALIZAR REGISTRO{% elif codigo == 'R-71' %}FINALIZAR REVISIÓN{% else %}GUARDAR CHEQUEO DIARIO{% endif %}</button>
     </form>
 </div>
 
@@ -163,7 +439,9 @@
 <script>
 function limpiarFirma(canvasId) {
     const canvas = document.getElementById(canvasId);
-    canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+    const contexto = canvas.getContext('2d');
+    contexto.fillStyle = 'white';
+    contexto.fillRect(0, 0, canvas.width, canvas.height);
 }
 
 async function enviarFormularioDiario(accion) {
@@ -176,7 +454,11 @@ async function enviarFormularioDiario(accion) {
                 formData.append(`foto_${indice}`, foto, `r10_${indice}.jpg`);
             });
         }
-        if (accion !== 'borrador') agregarFirmasAlFormulario(formData);
+        if (['R-39', 'R-50', 'R-53', 'R-74'].includes('{{ codigo }}')) {
+            agregarFirmasAlFormulario(formData, accion === 'borrador');
+        } else if (accion !== 'borrador') {
+            agregarFirmasAlFormulario(formData);
+        }
         const response = await fetch('{{ url_for("formulario", tipo="diario", codigo=codigo) }}', { method: 'POST', body: formData });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Error al guardar');

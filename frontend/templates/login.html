@@ -81,7 +81,7 @@
         <div class="error">{{ error }}</div>
         {% endif %}
         
-        <form method="POST">
+        <form method="POST" action="{{ url_for('login') }}">
             <div class="form-group">
                 <label for="username">Usuario</label>
                 <input type="text" id="username" name="username" required autofocus>

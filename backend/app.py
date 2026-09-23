@@ -4,9 +4,11 @@ Aplicación Flask para AZ Chequeos - Gestión de formularios en línea
 
 import os
 import json
+import io
+import zipfile
 from datetime import datetime
 from functools import wraps
-from flask import Flask, render_template, request, jsonify, redirect, url_for, session, send_from_directory, abort
+from flask import Flask, render_template, request, jsonify, redirect, url_for, session, send_from_directory, send_file, abort
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash
@@ -90,7 +92,7 @@ def index():
     """Página principal"""
     if current_user.is_authenticated:
         return redirect(url_for('home'))
-    return redirect(url_for('login'))
+    return render_template('login.html')
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():
@@ -288,7 +290,7 @@ def formulario(tipo, codigo):
 
     borrador = {}
     borrador_id = request.args.get('borrador', type=int)
-    if tipo == 'diario' and codigo == 'R-10' and borrador_id:
+    if tipo == 'diario' and codigo in ('R-10', 'R-39', 'R-50', 'R-53', 'R-74', 'R-71') and borrador_id:
         borrador_obj = Formulario.query.filter_by(
             id=borrador_id,
             codigo=codigo,
@@ -304,8 +306,10 @@ def formulario(tipo, codigo):
             datos.setdefault('anio', str(ahora_guatemala().year))
 
             # No se permite cerrar un registro sin responsables ni firmas.
-            if not (tipo == 'diario' and codigo == 'R-10' and request.form.get('accion') == 'borrador'):
-                faltantes = [campo for campo in ('responsable', 'supervisor') if not datos.get(campo, '').strip()]
+            if not (tipo == 'diario' and codigo in ('R-10', 'R-39', 'R-50', 'R-53', 'R-74', 'R-71') and request.form.get('accion') == 'borrador'):
+                faltantes = [] if tipo == 'diario' and codigo == 'R-28' else [
+                    campo for campo in ('responsable', 'supervisor') if not datos.get(campo, '').strip()
+                ]
                 if tipo == 'personal' and codigo == 'R-03':
                     for indice in range(entry.get('filas', 0)):
                         for firma in ('firma', 'firma_enterado'):
@@ -316,6 +320,37 @@ def formulario(tipo, codigo):
                         for firma in ('responsable', 'supervisor'):
                             if not datos.get(f'r01_{indice}_firma_{firma}', '').startswith('data:image/'):
                                 faltantes.append(f'firma de la fila {indice + 1}')
+                elif tipo == 'diario' and codigo == 'R-39':
+                    for indice in range(len(entry.get('dias', []))):
+                        for firma in ('responsable', 'verificacion'):
+                            if not datos.get(f'r39_firma_{firma}_{indice}', '').startswith('data:image/'):
+                                faltantes.append(f'firma de la fila {indice + 1}')
+                elif tipo == 'diario' and codigo == 'R-21':
+                    for firma in ('r21_firma_responsable', 'r21_firma_verificacion'):
+                        if not datos.get(firma, '').startswith('data:image/'):
+                            faltantes.append(firma.replace('_', ' '))
+                elif tipo == 'diario' and codigo == 'R-28':
+                    for firma in ('r28_firma_empleado', 'r28_firma_supervisor'):
+                        if not datos.get(firma, '').startswith('data:image/'):
+                            faltantes.append(firma.replace('_', ' '))
+                elif tipo == 'diario' and codigo == 'R-50':
+                    if not datos.get('r50_firma_verificacion', '').startswith('data:image/'):
+                        faltantes.append('r50_firma_verificacion')
+                    for seccion in entry.get('secciones_limpieza', []):
+                        for semana in range(entry.get('semanas', 0)):
+                            for firma in ('empleado', 'supervisor'):
+                                clave = f"r50_{seccion['codigo']}_{semana}_firma_{firma}"
+                                if not datos.get(clave, '').startswith('data:image/'):
+                                    faltantes.append(firma + f' semana {semana + 1}')
+                elif tipo == 'diario' and codigo == 'R-53':
+                    for fila in range(entry.get('filas', 0)):
+                        if not datos.get(f'r53_firma_{fila}', '').startswith('data:image/'):
+                            faltantes.append(f'firma de verificador de la fila {fila + 1}')
+                elif tipo == 'diario' and codigo == 'R-74':
+                    for bloque in range(entry.get('bloques', 0)):
+                        for firma in ('responsable', 'verificacion'):
+                            if not datos.get(f'r74_firma_{firma}_{bloque}', '').startswith('data:image/'):
+                                faltantes.append(f'firma del bloque {bloque + 1}')
                 else:
                     firmas = ('firma_responsable', 'firma_verificacion') if tipo == 'personal' else ('firma_responsable', 'firma_supervisor')
                     for firma in firmas:
@@ -324,46 +359,79 @@ def formulario(tipo, codigo):
                 if faltantes:
                     return jsonify({'error': 'Completa responsable, supervisor y todas las firmas antes de guardar.'}), 400
 
-            if tipo == 'diario' and codigo == 'R-10':
+            if tipo == 'diario' and codigo in ('R-10', 'R-39', 'R-50', 'R-53', 'R-74', 'R-71'):
                 accion = request.form.get('accion', 'finalizar')
-                draft_id = request.form.get('borrador_id', type=int)
-                datos['estado'] = 'borrador' if accion == 'borrador' else 'completado'
-                carpeta_fotos = os.path.join(app.static_folder, 'uploads', 'r10')
-                os.makedirs(carpeta_fotos, exist_ok=True)
+                if accion == 'borrador':
+                    draft_id = request.form.get('borrador_id', type=int)
+                    datos['estado'] = 'borrador'
 
-                if draft_id:
-                    formulario_obj = Formulario.query.filter_by(
-                        id=draft_id,
-                        codigo=codigo,
-                        usuario_id=current_user.id,
-                    ).first_or_404()
-                    datos_previos = json.loads(formulario_obj.datos_json or '{}')
-                    for clave, valor in datos_previos.items():
-                        if clave.startswith('foto_') and clave not in datos:
-                            datos[clave] = valor
-                else:
-                    formulario_obj = Formulario(
-                        codigo=codigo,
-                        tipo=tipo,
-                        modulo=entry.get('modulo'),
-                        usuario_id=current_user.id,
-                        datos_json='{}',
-                    )
-                    db.session.add(formulario_obj)
-                    db.session.flush()
+                    if draft_id:
+                        formulario_obj = Formulario.query.filter_by(
+                            id=draft_id,
+                            codigo=codigo,
+                            usuario_id=current_user.id,
+                        ).first_or_404()
+                    else:
+                        formulario_obj = Formulario(
+                            codigo=codigo,
+                            tipo=tipo,
+                            modulo=entry.get('modulo'),
+                            usuario_id=current_user.id,
+                            datos_json='{}',
+                        )
+                        db.session.add(formulario_obj)
+                        db.session.flush()
 
-                for indice in range(len(entry.get('horarios', []))):
-                    archivo = request.files.get(f'foto_{indice}')
-                    if archivo and archivo.filename:
-                        extension = os.path.splitext(archivo.filename)[1].lower() or '.jpg'
-                        nombre = f'r10_{formulario_obj.id}_{indice}_{ahora_guatemala().strftime("%Y%m%d%H%M%S")}{extension}'
-                        archivo.save(os.path.join(carpeta_fotos, nombre))
-                        datos[f'foto_{indice}'] = f'uploads/r10/{nombre}'
+                    formulario_obj.datos_json = json.dumps(datos)
+                    db.session.commit()
+                    registrar_auditoria('guardar_borrador', 'formularios', formulario_obj.id)
+                    return jsonify({
+                        'success': True,
+                        'estado': 'borrador',
+                        'formulario_id': formulario_obj.id,
+                        'mensaje': 'Borrador guardado correctamente.',
+                        'pdf_url': None,
+                        'redirect': url_for('formulario', tipo='diario', codigo=codigo, borrador=formulario_obj.id),
+                    })
 
-                formulario_obj.datos_json = json.dumps(datos)
-                db.session.commit()
+                if codigo == 'R-10':
+                    draft_id = request.form.get('borrador_id', type=int)
+                    datos['estado'] = 'completado'
+                    carpeta_fotos = os.path.join(app.static_folder, 'uploads', 'r10')
+                    os.makedirs(carpeta_fotos, exist_ok=True)
 
-                if accion != 'borrador':
+                    if draft_id:
+                        formulario_obj = Formulario.query.filter_by(
+                            id=draft_id,
+                            codigo=codigo,
+                            usuario_id=current_user.id,
+                        ).first_or_404()
+                        datos_previos = json.loads(formulario_obj.datos_json or '{}')
+                        for clave, valor in datos_previos.items():
+                            if clave.startswith('foto_') and clave not in datos:
+                                datos[clave] = valor
+                    else:
+                        formulario_obj = Formulario(
+                            codigo=codigo,
+                            tipo=tipo,
+                            modulo=entry.get('modulo'),
+                            usuario_id=current_user.id,
+                            datos_json='{}',
+                        )
+                        db.session.add(formulario_obj)
+                        db.session.flush()
+
+                    for indice in range(len(entry.get('horarios', []))):
+                        archivo = request.files.get(f'foto_{indice}')
+                        if archivo and archivo.filename:
+                            extension = os.path.splitext(archivo.filename)[1].lower() or '.jpg'
+                            nombre = f'r10_{formulario_obj.id}_{indice}_{ahora_guatemala().strftime("%Y%m%d%H%M%S")}{extension}'
+                            archivo.save(os.path.join(carpeta_fotos, nombre))
+                            datos[f'foto_{indice}'] = f'uploads/r10/{nombre}'
+
+                    formulario_obj.datos_json = json.dumps(datos)
+                    db.session.commit()
+
                     try:
                         pdf_url = pdf_generator.generar_pdf(codigo, tipo, entry, datos)
                         formulario_obj.pdf_url = pdf_url
@@ -372,15 +440,50 @@ def formulario(tipo, codigo):
                         db.session.rollback()
                         return jsonify({'error': f'No se pudo generar el PDF: {error}'}), 500
 
-                registrar_auditoria('guardar_borrador' if accion == 'borrador' else 'crear_formulario', 'formularios', formulario_obj.id)
-                return jsonify({
-                    'success': True,
-                    'estado': datos['estado'],
-                    'formulario_id': formulario_obj.id,
-                    'mensaje': 'Borrador guardado. Las fotos quedaron almacenadas.' if accion == 'borrador' else 'Registro R-10 completado.',
-                    'pdf_url': url_for('descargar_pdf', formulario_id=formulario_obj.id) if accion != 'borrador' else None,
-                    'redirect': url_for('formulario', tipo='diario', codigo=codigo, borrador=formulario_obj.id) if accion == 'borrador' else url_for('historial'),
-                })
+                    registrar_auditoria('crear_formulario', 'formularios', formulario_obj.id)
+                    return jsonify({
+                        'success': True,
+                        'estado': datos['estado'],
+                        'formulario_id': formulario_obj.id,
+                        'mensaje': 'Registro R-10 completado.',
+                        'pdf_url': url_for('descargar_pdf', formulario_id=formulario_obj.id),
+                        'redirect': url_for('historial'),
+                    })
+
+                if codigo == 'R-39':
+                    draft_id = request.form.get('borrador_id', type=int)
+                    datos['estado'] = 'completado'
+                    if draft_id:
+                        formulario_obj = Formulario.query.filter_by(
+                            id=draft_id,
+                            codigo=codigo,
+                            usuario_id=current_user.id,
+                        ).first_or_404()
+                    else:
+                        formulario_obj = Formulario(
+                            codigo=codigo,
+                            tipo=tipo,
+                            modulo=entry.get('modulo'),
+                            usuario_id=current_user.id,
+                            datos_json='{}',
+                        )
+                        db.session.add(formulario_obj)
+                        db.session.flush()
+
+                    formulario_obj.datos_json = json.dumps(datos)
+                    db.session.commit()
+                    pdf_url = pdf_generator.generar_pdf(codigo, tipo, entry, datos)
+                    formulario_obj.pdf_url = pdf_url
+                    db.session.commit()
+                    registrar_auditoria('crear_formulario', 'formularios', formulario_obj.id)
+                    return jsonify({
+                        'success': True,
+                        'estado': datos['estado'],
+                        'formulario_id': formulario_obj.id,
+                        'mensaje': 'Registro R-39 completado.',
+                        'pdf_url': url_for('descargar_pdf', formulario_id=formulario_obj.id),
+                        'redirect': url_for('historial'),
+                    })
             
             formulario_obj = Formulario(
                 codigo=codigo,
@@ -591,6 +694,45 @@ def eliminar_formularios_multiples():
         db.session.commit()
 
     return redirect(request.form.get('next') or url_for('historial'))
+
+
+@app.route('/historial/descargar-multiples', methods=['POST'])
+@admin_required
+def descargar_formularios_multiples():
+    """Descargar en un ZIP los PDFs seleccionados por un administrador."""
+    ids = request.form.getlist('formulario_ids')
+    formularios = Formulario.query.filter(Formulario.id.in_(ids)).all() if ids else []
+    archivo_zip = io.BytesIO()
+    agregados = 0
+    with zipfile.ZipFile(archivo_zip, 'w', zipfile.ZIP_DEFLATED) as paquete:
+        nombres = set()
+        for formulario_obj in formularios:
+            if not formulario_obj.pdf_url:
+                continue
+            ruta_pdf = os.path.join(app.static_folder, formulario_obj.pdf_url)
+            if not os.path.isfile(ruta_pdf):
+                continue
+            nombre = os.path.basename(ruta_pdf)
+            nombre_base, extension = os.path.splitext(nombre)
+            indice = 2
+            while nombre in nombres:
+                nombre = f'{nombre_base}_{indice}{extension}'
+                indice += 1
+            nombres.add(nombre)
+            paquete.write(ruta_pdf, arcname=nombre)
+            agregados += 1
+
+    if agregados == 0:
+        return jsonify({'error': 'No hay PDFs disponibles entre los registros seleccionados.'}), 404
+
+    archivo_zip.seek(0)
+    registrar_auditoria('descargar_formularios_multiples', 'formularios', None)
+    return send_file(
+        archivo_zip,
+        mimetype='application/zip',
+        as_attachment=True,
+        download_name='formularios_seleccionados.zip',
+    )
 
 # ============================================================================
 # MANEJO DE ERRORES

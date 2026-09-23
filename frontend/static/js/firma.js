@@ -22,6 +22,16 @@ class CanvasFirma {
         // Llenar de blanco
         this.ctx.fillStyle = 'white';
         this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+        const firmaInicial = this.canvas.dataset.firmaInicial;
+        if (firmaInicial && firmaInicial.startsWith('data:image/')) {
+            const imagen = new Image();
+            imagen.onload = () => {
+                this.ctx.drawImage(imagen, 0, 0, this.canvas.width, this.canvas.height);
+                this.tieneTrazo = true;
+            };
+            imagen.src = firmaInicial;
+        }
     }
     
     attachEvents() {
@@ -97,7 +107,15 @@ class CanvasFirma {
     }
 }
 
-function agregarFirmasAlFormulario(formData) {
+function limpiarFirma(canvasId) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    const contexto = canvas.getContext('2d');
+    contexto.fillStyle = 'white';
+    contexto.fillRect(0, 0, canvas.width, canvas.height);
+}
+
+function agregarFirmasAlFormulario(formData, permitirIncompletas = false) {
     const firmasFaltantes = [];
     document.querySelectorAll('canvas[data-firma]').forEach((canvas) => {
         const firma = canvas.toDataURL('image/png');
@@ -121,7 +139,7 @@ function agregarFirmasAlFormulario(formData) {
             firmasFaltantes.push(canvas.id);
         }
     });
-    if (firmasFaltantes.length) {
+    if (firmasFaltantes.length && !permitirIncompletas) {
         throw new Error('Debes completar todas las firmas antes de guardar.');
     }
 }

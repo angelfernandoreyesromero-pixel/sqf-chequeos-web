@@ -289,8 +289,458 @@ def generar_pdf_personal(entry, codigo, datos, ruta_salida):
     return ruta_salida
 
 
+def generar_pdf_r71(entry, codigo, datos, ruta_salida):
+    """Genera un chequeo de revisión de ruta con todas las secciones del formato."""
+    pdf = PDFBase(entry, codigo)
+    ancho_pagina = pdf.w - 2 * pdf.l_margin
+
+    pdf.set_font('Helvetica', '', 8)
+    pdf.cell(ancho_pagina / 2, 6, f"Fecha: {_valor(datos, 'fecha')}")
+    pdf.cell(ancho_pagina / 2, 6, f"Responsable: {_valor(datos, 'responsable')}", ln=1)
+    pdf.cell(ancho_pagina / 2, 6, f"Supervisor: {_valor(datos, 'supervisor')}", ln=1)
+    pdf.ln(3)
+
+    for seccion_idx, seccion in enumerate(entry.get('secciones', [])):
+        titulo = seccion.get('titulo') or seccion.get('nombre') or 'Sección'
+        items = seccion.get('items', [])
+        if not items:
+            continue
+
+        pdf.set_font('Helvetica', 'B', 8)
+        pdf.set_fill_color(220, 220, 220)
+        pdf.cell(ancho_pagina, 8, titulo, border=1, fill=True, ln=1)
+
+        ancho_num = 12
+        ancho_item = ancho_pagina - ancho_num - 38 - 38 - 110
+        ancho_estado = 38
+        ancho_obs = 110
+        alto_fila = 9
+
+        pdf.set_font('Helvetica', 'B', 7)
+        pdf.cell(ancho_num, alto_fila, '#', border=1, align='C')
+        pdf.cell(ancho_item, alto_fila, 'Aspecto por inspeccionar', border=1, align='C')
+        if seccion.get('modo') == 'texto':
+            pdf.cell(ancho_estado * 2, alto_fila, 'Valor', border=1, align='C')
+        else:
+            pdf.cell(ancho_estado, alto_fila, 'Cumple', border=1, align='C')
+            pdf.cell(ancho_estado, alto_fila, 'No cumple', border=1, align='C')
+        pdf.cell(ancho_obs, alto_fila, 'Observaciones', border=1, align='C')
+        pdf.ln(alto_fila)
+
+        if os.path.exists(RUTA_FUENTE_ESTADOS):
+            _configurar_fuente_estados(pdf)
+        else:
+            pdf.set_font('Helvetica', '', 7)
+        for fila, item in enumerate(items):
+            estado = _valor(datos, f'r71_{seccion_idx}_{fila}_estado', '')
+            valor = _valor(datos, f'r71_{seccion_idx}_{fila}_valor', '')
+            obs = _valor(datos, f'r71_{seccion_idx}_{fila}_observaciones', '')
+
+            pdf.cell(ancho_num, alto_fila, str(fila + 1), border=1, align='C')
+            pdf.cell(ancho_item, alto_fila, item, border=1)
+            if seccion.get('modo') == 'texto':
+                pdf.cell(ancho_estado * 2, alto_fila, valor, border=1, align='C')
+            else:
+                pdf.cell(ancho_estado, alto_fila, '✓' if estado == 'CUMPLE' else '', border=1, align='C')
+                pdf.cell(ancho_estado, alto_fila, 'X' if estado == 'NO CUMPLE' else '', border=1, align='C')
+            pdf.cell(ancho_obs, alto_fila, obs, border=1)
+            pdf.ln(alto_fila)
+
+        pdf.ln(4)
+
+    pdf.set_font('Helvetica', '', 8)
+    pdf.multi_cell(ancho_pagina, 6, f"Observaciones generales: {_valor(datos, 'observaciones')}", border=1)
+    _agregar_notas_formato(pdf, entry, ancho_pagina)
+
+    y_firmas = pdf.get_y() + 8
+    pdf.set_y(y_firmas)
+    mitad_pagina = ancho_pagina / 2
+    pdf.cell(mitad_pagina, 6, _etiqueta_firma(datos, "Firma de responsable", "responsable"))
+    pdf.cell(mitad_pagina, 6, _etiqueta_firma(datos, "Firma supervisor", "supervisor"), ln=1)
+    _agregar_firma(pdf, datos, 'firma_responsable', pdf.l_margin, y_firmas + 6)
+    _agregar_firma(pdf, datos, 'firma_supervisor', pdf.l_margin + mitad_pagina, y_firmas + 6)
+
+    pdf.output(ruta_salida)
+    return ruta_salida
+
+
+def generar_pdf_r07(entry, codigo, datos, ruta_salida):
+    """Genera el formato de ingreso de productos y material de empaque R-07."""
+    pdf = PDFBase(entry, codigo)
+    ancho_pagina = pdf.w - 2 * pdf.l_margin
+
+    pdf.set_font('Helvetica', 'B', 8)
+    campos_recepcion = entry.get('campos_recepcion', [])
+    anchos_recepcion = [ancho_pagina / 3] * 3
+    for indice, campo in enumerate(campos_recepcion):
+        if indice % 3 == 0:
+            if indice:
+                pdf.ln(7)
+            pdf.set_x(pdf.l_margin)
+        ancho = anchos_recepcion[indice % 3]
+        pdf.cell(ancho * 0.42, 10, campo, border=1, align='C', fill=True)
+        pdf.cell(ancho * 0.58, 10, _valor(datos, f'r07_recepcion_{indice}'), border=1)
+        if indice % 3 == 2:
+            pdf.ln(10)
+    if len(campos_recepcion) % 3:
+        pdf.ln(10)
+    pdf.ln(4)
+
+    pdf.set_font('Helvetica', 'B', 8)
+    encabezados = ['Producto', 'Proveedor', 'Vencimiento', 'Lote', 'Presentación', 'Peso total', 'Unidades totales']
+    anchos = [58, 31, 28, 28, 35, 38, ancho_pagina - 218]
+    for encabezado, ancho in zip(encabezados, anchos):
+        pdf.cell(ancho, 12, encabezado, border=1, align='C', fill=True)
+    pdf.ln(12)
+    pdf.set_font('Helvetica', '', 7)
+    for fila in range(entry.get('filas_producto', 0)):
+        for columna, ancho in enumerate(anchos):
+            pdf.cell(ancho, 12, _valor(datos, f'r07_producto_{fila}_{columna}'), border=1)
+        pdf.ln(12)
+
+    pdf.ln(8)
+    for seccion_idx, seccion in enumerate(entry.get('secciones_control', [])):
+        pdf.set_font('Helvetica', 'B', 8)
+        pdf.cell(ancho_pagina, 7, seccion.get('titulo', ''), border=1, fill=True, ln=1)
+        anchos_control = [ancho_pagina - 108, 18, 22, 22, 46]
+        for encabezado, ancho in zip(['Aspecto', 'C', 'NC', 'NA', 'Observaciones'], anchos_control):
+            pdf.cell(ancho, 8, encabezado, border=1, align='C', fill=True)
+        pdf.ln(8)
+        pdf.set_font('Helvetica', '', 7)
+        for fila, item in enumerate(seccion.get('items', [])):
+            estado = _valor(datos, f'r07_control_{seccion_idx}_{fila}_estado')
+            observaciones = _valor(datos, f'r07_control_{seccion_idx}_{fila}_observaciones')
+            pdf.cell(anchos_control[0], 10, item, border=1)
+            for opcion, ancho in zip(['C', 'NC', 'NA'], anchos_control[1:4]):
+                pdf.cell(ancho, 10, 'X' if estado == opcion else '', border=1, align='C')
+            pdf.cell(anchos_control[4], 10, observaciones, border=1)
+            pdf.ln(10)
+        pdf.ln(4)
+
+    pdf.set_font('Helvetica', 'B', 8)
+    pdf.multi_cell(ancho_pagina, 6, 'Clave: C=Cumple; NC=No Cumple; NA=No Aplica.', border=1)
+    pdf.multi_cell(ancho_pagina, 6, f"Observaciones generales: {_valor(datos, 'observaciones')}", border=1)
+    y_firmas = pdf.get_y() + 8
+    pdf.set_y(y_firmas)
+    mitad_pagina = ancho_pagina / 2
+    pdf.cell(mitad_pagina, 6, _etiqueta_firma(datos, 'Firma de responsable', 'responsable'))
+    pdf.cell(mitad_pagina, 6, _etiqueta_firma(datos, 'Firma supervisor', 'supervisor'), ln=1)
+    _agregar_firma(pdf, datos, 'firma_responsable', pdf.l_margin, y_firmas + 6)
+    _agregar_firma(pdf, datos, 'firma_supervisor', pdf.l_margin + mitad_pagina, y_firmas + 6)
+    pdf.output(ruta_salida)
+    return ruta_salida
+
+
+def generar_pdf_r39(entry, codigo, datos, ruta_salida):
+    """Genera el registro semanal de temperatura del camión refrigerado R-39."""
+    pdf = PDFBase(entry, codigo)
+    ancho_pagina = pdf.w - 2 * pdf.l_margin
+    pdf.set_font('Helvetica', '', 8)
+    pdf.cell(ancho_pagina / 2, 7, f"Mes: {_valor(datos, 'r39_mes')}", border=1)
+    pdf.cell(ancho_pagina / 2, 7, f"Placas del camión: {_valor(datos, 'r39_placas')}", border=1, ln=1)
+    pdf.cell(ancho_pagina / 2, 7, f"Responsable: {_valor(datos, 'responsable')}", border=1)
+    pdf.cell(ancho_pagina / 2, 7, f"Supervisor: {_valor(datos, 'supervisor')}", border=1, ln=1)
+    pdf.ln(5)
+
+    encabezados = ['Semana', 'Día', 'Fecha', 'Temperatura tomada inicio', 'Hora inicio', 'Temperatura tomada final', 'Hora final', 'Firma responsable', 'Firma de verificación']
+    anchos = [18, 24, 25, 31, 23, 31, 23, 35, ancho_pagina - 210]
+    pdf.set_font('Helvetica', 'B', 6)
+    for encabezado, ancho in zip(encabezados, anchos):
+        pdf.multi_cell(ancho, 8, encabezado, border=1, align='C', max_line_height=3)
+        pdf.set_xy(pdf.get_x() + ancho, pdf.get_y() - 8)
+    pdf.ln(8)
+    pdf.set_font('Helvetica', '', 6)
+    for fila, dia in enumerate(entry.get('dias', [])):
+        valores = [
+            _valor(datos, f'r39_semana_{fila}'), dia,
+            _valor(datos, f'r39_fecha_{fila}'), _valor(datos, f'r39_temp_inicio_{fila}'),
+            _valor(datos, f'r39_hora_inicio_{fila}'), _valor(datos, f'r39_temp_final_{fila}'),
+            _valor(datos, f'r39_hora_final_{fila}'),
+        ]
+        for valor, ancho in zip(valores, anchos):
+            pdf.cell(ancho, 13, valor, border=1, align='C')
+        for clave, ancho in (
+            (f'r39_firma_responsable_{fila}', anchos[7]),
+            (f'r39_firma_verificacion_{fila}', anchos[8]),
+        ):
+            x, y = pdf.get_x(), pdf.get_y()
+            pdf.rect(x, y, ancho, 13)
+            _agregar_firma(pdf, datos, clave, x + 1, y + 1, ancho - 2, 11)
+            pdf.set_xy(x + ancho, y)
+        pdf.ln(13)
+    _agregar_notas_formato(pdf, entry, ancho_pagina)
+    pdf.output(ruta_salida)
+    return ruta_salida
+
+
+def generar_pdf_r21(entry, codigo, datos, ruta_salida):
+    """Genera las dos páginas del registro de liberación o rechazo R-21."""
+    pdf = PDFBase(entry, codigo, orientation='L')
+    ancho_pagina = pdf.w - 2 * pdf.l_margin
+    pdf.set_font('Helvetica', '', 8)
+    pdf.multi_cell(ancho_pagina, 5, 'Objetivo: Garantizar la calidad e inocuidad de los productos procesados y empacados en Comercializadora AZ por medio de la revisión aleatoria basado en la tabla militar de monitoreo.')
+    pdf.cell(ancho_pagina / 2, 7, f"Fecha: {_valor(datos, 'r21_fecha')}", border=1)
+    pdf.cell(ancho_pagina / 2, 7, f"Nombre del responsable: {_valor(datos, 'r21_responsable')}", border=1, ln=1)
+    pdf.ln(4)
+    encabezados = ['Fecha', 'Producto', 'Cantidad producidas', 'Cantidad monitoreada', 'Errores encontrados', 'Detalle de error', 'Acción correctiva', 'Liberación o rechazo del lote']
+    anchos = [20, 55, 28, 30, 28, 45, 38, ancho_pagina - 244]
+    pdf.set_font('Helvetica', 'B', 7)
+    for encabezado, ancho in zip(encabezados, anchos):
+        pdf.multi_cell(ancho, 7, encabezado, border=1, align='C', max_line_height=3)
+        pdf.set_xy(pdf.get_x() + ancho, pdf.get_y() - 7)
+    pdf.ln(7)
+    pdf.set_font('Helvetica', '', 7)
+    for fila in range(entry.get('filas', 0)):
+        for columna, ancho in enumerate(anchos):
+            pdf.cell(ancho, 12, _valor(datos, f'r21_fila_{fila}_{columna}'), border=1)
+        pdf.ln(12)
+    pdf.ln(5)
+    mitad = ancho_pagina / 2
+    pdf.cell(mitad, 6, 'Firma de responsable', border=1)
+    pdf.cell(mitad, 6, 'Nombre y firma de verificación', border=1, ln=1)
+    y = pdf.get_y()
+    for clave, x in [('r21_firma_responsable', pdf.l_margin), ('r21_firma_verificacion', pdf.l_margin + mitad)]:
+        pdf.rect(x, y, mitad, 22)
+        _agregar_firma(pdf, datos, clave, x + 2, y + 2, mitad - 4, 18)
+    pdf.add_page()
+    pdf.set_font('Helvetica', 'B', 11)
+    pdf.cell(ancho_pagina, 8, 'Tabla nivel de calidad aceptable', align='C', ln=1)
+    encabezados_nca = ['Rango de muestreo', 'Tamaño de la muestra', 'Aceptación', 'Rechazo', 'Acción si se rechaza']
+    filas_nca = [('0 - 25', '1', '', '', 'revisar todo el lote'), ('26 - 50', '3', '3', '1', 'revisar todo el lote'), ('51 - 75', '4', '4', '1', 'revisar todo el lote'), ('76 - 100', '5', '5', '1', 'revisar todo el lote'), ('101 - 200', '10', '10', '1', 'revisar todo el lote'), ('201 - 500', '25', '25', '1', 'revisar todo el lote'), ('501 - 1000', '50', '50', '1', 'revisar todo el lote'), ('1001 - 3500', '175', '175', '1', 'revisar todo el lote')]
+    anchos_nca = [55, 55, 45, 45, ancho_pagina - 200]
+    pdf.set_font('Helvetica', 'B', 7)
+    for encabezado, ancho in zip(encabezados_nca, anchos_nca):
+        pdf.cell(ancho, 9, encabezado, border=1, align='C')
+    pdf.ln(9)
+    pdf.set_font('Helvetica', '', 8)
+    for fila in filas_nca:
+        for valor, ancho in zip(fila, anchos_nca):
+            pdf.cell(ancho, 8, valor, border=1, align='C')
+        pdf.ln(8)
+    pdf.ln(5)
+    pdf.multi_cell(ancho_pagina, 6, 'Criterios para evaluar: Presentación, vacío, fecha, lote, logo o etiqueta y presencia de algún contaminante.')
+    pdf.multi_cell(ancho_pagina, 6, 'Si algún criterio evaluado no cumple, se revisará el lote completo y se establecerá si el producto se reprocesa o se descarta.')
+    pdf.output(ruta_salida)
+    return ruta_salida
+
+
+def generar_pdf_r28(entry, codigo, datos, ruta_salida):
+    """Genera el registro de accidentes laborales R-28 en tres páginas."""
+    pdf = PDFBase(entry, codigo, orientation='P')
+    ancho = pdf.w - 2 * pdf.l_margin
+    fuente = 'Helvetica'
+
+    def titulo(texto):
+        pdf.set_font(fuente, 'B', 10)
+        pdf.cell(ancho, 7, texto, ln=1)
+
+    def texto(label, clave, alto=18):
+        pdf.set_font(fuente, '', 8)
+        pdf.multi_cell(ancho, 5, f'{label}: {_valor(datos, clave)}', border=1)
+        pdf.ln(alto - 5)
+
+    pdf.set_font(fuente, '', 8)
+    pdf.multi_cell(ancho, 5, 'Objetivo: Documentar todos los accidentes ocurridos dentro de la planta de empaque de productos cárnicos curados, asegurando que se lleven a cabo las acciones correctivas necesarias y se mantenga un entorno de trabajo seguro.')
+    pdf.ln(5)
+    titulo('Datos del Accidente')
+    pdf.cell(ancho / 3, 7, f"Fecha: {_valor(datos, 'r28_fecha_accidente')}", border=1)
+    pdf.cell(ancho / 3, 7, f"Hora: {_valor(datos, 'r28_hora_accidente')}", border=1)
+    pdf.cell(ancho / 3, 7, f"Ubicación: {_valor(datos, 'r28_ubicacion')}", border=1, ln=1)
+    titulo('Tipo de Accidente')
+    tipos = [valor for clave, valor in datos.items() if clave.startswith('r28_tipo_') and valor]
+    pdf.multi_cell(ancho, 6, ', '.join(tipos) or 'No especificado', border=1)
+    pdf.add_page()
+    titulo('Descripción del Accidente')
+    texto('Descripción', 'r28_descripcion', 40)
+    titulo('Información del Personal Afectado')
+    pdf.multi_cell(ancho, 7, f"Nombre del Empleado: {_valor(datos, 'r28_empleado')}\nDepartamento: {_valor(datos, 'r28_departamento')}\nDescripción de la Lesión: {_valor(datos, 'r28_lesion')}", border=1)
+    pdf.ln(8)
+    titulo('Acciones Inmediatas Tomadas')
+    texto('Acciones inmediatas', 'r28_acciones_inmediatas', 35)
+    pdf.multi_cell(ancho, 7, f"Primeros auxilios: {_valor(datos, 'r28_primeros_auxilios')}    Emergencias: {_valor(datos, 'r28_emergencias')}    Número: {_valor(datos, 'r28_numero_emergencias')}", border=1)
+    pdf.add_page()
+    titulo('Limpieza y Desinfección')
+    texto('Acciones de limpieza y desinfección', 'r28_limpieza', 35)
+    titulo('Evaluación y Acción Correctiva')
+    texto('Evaluación del supervisor', 'r28_evaluacion', 35)
+    pdf.cell(ancho, 7, f"¿Se identificaron causas raíz?: {_valor(datos, 'r28_causas_raiz')}", border=1, ln=1)
+    texto('Medidas correctivas implementadas', 'r28_medidas_correctivas', 35)
+    pdf.ln(5)
+    mitad = ancho / 2
+    pdf.cell(mitad, 7, 'Firma del Empleado Afectado', border=1)
+    pdf.cell(mitad, 7, 'Firma del Supervisor', border=1, ln=1)
+    y = pdf.get_y()
+    for clave, x in [('r28_firma_empleado', pdf.l_margin), ('r28_firma_supervisor', pdf.l_margin + mitad)]:
+        pdf.rect(x, y, mitad, 22)
+        _agregar_firma(pdf, datos, clave, x + 2, y + 2, mitad - 4, 18)
+    pdf.output(ruta_salida)
+    return ruta_salida
+
+
+def generar_pdf_r50(entry, codigo, datos, ruta_salida):
+    """Genera las dos páginas del control de limpieza y verificación R-50."""
+    pdf = PDFBase(entry, codigo, orientation='P')
+    ancho = pdf.w - 2 * pdf.l_margin
+    pdf.set_font('Helvetica', '', 7)
+    pdf.cell(ancho, 6, 'El empleado firma cada casilla cuando haya finalizado la tarea.', ln=1)
+
+    for seccion in entry.get('secciones_limpieza', []):
+        pdf.set_font('Helvetica', 'B', 8)
+        pdf.cell(ancho, 7, f"{seccion['titulo']}    {seccion['descripcion']}    Limpieza y Desinfección", border=1, ln=1)
+        encabezados = ['Semana', 'Fecha'] + entry.get('controles_limpieza', []) + ['Firma empleado', 'Vo.Bo. supervisor', 'Observaciones y soluciones']
+        anchos = [18, 25, 18, 21, 25, 21, 17, 34, 34, ancho - 213]
+        pdf.set_font('Helvetica', 'B', 6)
+        for encabezado, ancho_columna in zip(encabezados, anchos):
+            pdf.multi_cell(ancho_columna, 8, encabezado, border=1, align='C', max_line_height=3)
+            pdf.set_xy(pdf.get_x() + ancho_columna, pdf.get_y() - 8)
+        pdf.ln(8)
+        if os.path.exists(RUTA_FUENTE_ESTADOS):
+            _configurar_fuente_estados(pdf)
+        else:
+            pdf.set_font('Helvetica', '', 6)
+        for semana in range(entry.get('semanas', 0)):
+            pdf.cell(18, 18, str(semana + 1), border=1, align='C')
+            pdf.cell(25, 18, _valor(datos, f"r50_{seccion['codigo']}_{semana}_fecha"), border=1)
+            for control_idx, ancho_columna in enumerate(anchos[2:7]):
+                valor = _valor(datos, f"r50_{seccion['codigo']}_{semana}_control_{control_idx}")
+                pdf.cell(ancho_columna, 18, '✓' if valor == 'CUMPLE' else 'X', border=1, align='C')
+            for clave, ancho_columna in ((f"r50_{seccion['codigo']}_{semana}_firma_empleado", 34), (f"r50_{seccion['codigo']}_{semana}_firma_supervisor", 34)):
+                x, y = pdf.get_x(), pdf.get_y()
+                pdf.rect(x, y, ancho_columna, 18)
+                _agregar_firma(pdf, datos, clave, x + 1, y + 1, ancho_columna - 2, 16)
+                pdf.set_xy(x + ancho_columna, y)
+            pdf.cell(anchos[9], 18, _valor(datos, f"r50_{seccion['codigo']}_{semana}_observaciones"), border=1)
+            pdf.ln(18)
+        pdf.ln(5)
+
+    pdf.add_page()
+    pdf.set_font('Helvetica', 'B', 10)
+    pdf.cell(ancho - 70, 8, 'Aspecto por verificar', border=1, align='C')
+    pdf.cell(35, 8, 'Cumple', border=1, align='C')
+    pdf.cell(35, 8, 'No cumple', border=1, align='C', ln=1)
+    pdf.set_font('Helvetica', '', 7)
+    for indice, aspecto in enumerate(entry.get('aspectos_verificacion', [])):
+        estado = _valor(datos, f'r50_verificacion_{indice}')
+        pdf.cell(ancho - 70, 13, aspecto, border=1)
+        pdf.cell(35, 13, 'X' if estado == 'CUMPLE' else '', border=1, align='C')
+        pdf.cell(35, 13, 'X' if estado == 'NO CUMPLE' else '', border=1, align='C', ln=1)
+    pdf.ln(6)
+    pdf.set_font('Helvetica', 'B', 8)
+    pdf.multi_cell(ancho, 12, f"Observaciones:\n{_valor(datos, 'r50_observaciones')}", border=1)
+    pdf.multi_cell(ancho, 12, f"Acciones correctivas (ejecutadas):\n{_valor(datos, 'r50_acciones_correctivas')}", border=1)
+    pdf.cell(ancho / 2, 7, f"Fecha: {_valor(datos, 'r50_fecha_verificacion')}", border=1)
+    pdf.cell(ancho / 2, 7, f"Verificado por: {_valor(datos, 'r50_verificado_por')}", border=1, ln=1)
+    y = pdf.get_y()
+    pdf.cell(ancho, 7, 'Firma de verificación', border=1, ln=1)
+    pdf.rect(pdf.l_margin, y + 7, ancho, 22)
+    _agregar_firma(pdf, datos, 'r50_firma_verificacion', pdf.l_margin + 2, y + 9, ancho - 4, 18)
+    pdf.output(ruta_salida)
+    return ruta_salida
+
+
+def generar_pdf_r53(entry, codigo, datos, ruta_salida):
+    """Genera el registro de verificación de equipos de medición R-53."""
+    pdf = PDFBase(entry, codigo, orientation='L')
+    ancho = pdf.w - 2 * pdf.l_margin
+    pdf.set_font('Helvetica', '', 8)
+    pdf.cell(ancho / 2, 7, f"Mes: {_valor(datos, 'r53_mes')}", border=1)
+    pdf.cell(ancho / 2, 7, f"Año: {_valor(datos, 'r53_anio')}", border=1, ln=1)
+    encabezados = ['Fecha', 'Código del Equipo', 'Tipo de Equipo', 'Ubicación', 'Patrón Utilizado', 'Valor Esperado', 'Valor Medido (1)', 'Desviación (%) o (°C)', 'Cumple Tolerancia (Sí/No)', 'Estado del Equipo', 'Firma del verificador', 'Observaciones']
+    anchos = [18, 22, 25, 22, 25, 20, 20, 22, 25, 22, 30, 26]
+    pdf.set_font('Helvetica', 'B', 6)
+    for encabezado, ancho_columna in zip(encabezados, anchos):
+        pdf.multi_cell(ancho_columna, 9, encabezado, border=1, align='C', max_line_height=3)
+        pdf.set_xy(pdf.get_x() + ancho_columna, pdf.get_y() - 9)
+    pdf.ln(9)
+    pdf.set_font('Helvetica', '', 7)
+    for fila in range(entry.get('filas', 0)):
+        for columna, ancho_columna in enumerate(anchos[:10]):
+            pdf.cell(ancho_columna, 22, _valor(datos, f'r53_fila_{fila}_{columna}'), border=1)
+        x, y = pdf.get_x(), pdf.get_y()
+        pdf.rect(x, y, anchos[10], 22)
+        _agregar_firma(pdf, datos, f'r53_firma_{fila}', x + 1, y + 1, anchos[10] - 2, 20)
+        pdf.set_xy(x + anchos[10], y)
+        pdf.cell(anchos[11], 22, _valor(datos, f'r53_fila_{fila}_11'), border=1)
+        pdf.ln(22)
+    pdf.ln(5)
+    pdf.set_font('Helvetica', '', 7)
+    pdf.multi_cell(ancho, 6, 'TERMÓMETROS    ' + '    '.join(f'{codigo} {marca} {modelo} ({color})' for codigo, marca, modelo, color in entry.get('equipos', [])))
+    pdf.multi_cell(ancho, 6, 'Rangos de aceptación: Termómetro T ≤ ±1 °C    SI CUMPLE    NO CUMPLE')
+    pdf.output(ruta_salida)
+    return ruta_salida
+
+
+def generar_pdf_r74(entry, codigo, datos, ruta_salida):
+    """Genera el registro de lavado de manos R-74 en una página."""
+    pdf = PDFBase(entry, codigo, orientation='L')
+    ancho = pdf.w - 2 * pdf.l_margin
+    pdf.set_font('Helvetica', '', 8)
+    pdf.cell(ancho / 2, 7, f"Mes: {_valor(datos, 'r74_mes')}", border=1)
+    pdf.cell(ancho / 2, 7, f"Año: {_valor(datos, 'r74_anio')}", border=1, ln=1)
+    pdf.cell(ancho / 2, 7, f"Nombre Responsable: {_valor(datos, 'r74_responsable')}", border=1)
+    pdf.cell(ancho / 2, 7, f"Nombre Verificador: {_valor(datos, 'r74_verificador')}", border=1, ln=1)
+    pdf.ln(4)
+    colaboradores = entry.get('colaboradores', [])
+    anchos = [22, 28] + [22] * len(colaboradores) + [42, 34, 34]
+    encabezados = ['Fecha', 'Horario'] + colaboradores + ['Observaciones', 'Firma responsable', 'Firma verificación']
+    pdf.set_font('Helvetica', 'B', 5)
+    for encabezado, ancho_columna in zip(encabezados, anchos):
+        pdf.multi_cell(ancho_columna, 8, encabezado, border=1, align='C', max_line_height=2.5)
+        pdf.set_xy(pdf.get_x() + ancho_columna, pdf.get_y() - 8)
+    pdf.ln(8)
+    pdf.set_font('Helvetica', '', 6)
+    for bloque in range(entry.get('bloques', 0)):
+        for fila, horario in enumerate(entry.get('horarios', [])):
+            if fila == 0:
+                x_fecha, y_fecha = pdf.get_x(), pdf.get_y()
+                pdf.rect(x_fecha, y_fecha, anchos[0], 5 * 10)
+                pdf.text(x_fecha + 1, y_fecha + 5, _valor(datos, f'r74_bloque_{bloque}_fecha'))
+                pdf.set_x(x_fecha + anchos[0])
+            else:
+                pdf.set_x(pdf.get_x() + anchos[0])
+            pdf.cell(anchos[1], 10, horario, border=1, align='C')
+            for colaborador_idx in range(len(colaboradores)):
+                valor = _valor(datos, f'r74_{bloque}_{fila}_colaborador_{colaborador_idx}')
+                pdf.cell(anchos[2 + colaborador_idx], 10, '✓' if valor == 'CUMPLE' else 'X', border=1, align='C')
+            if fila == 0:
+                pdf.cell(anchos[-3], 50, _valor(datos, f'r74_bloque_{bloque}_observaciones'), border=1)
+                for clave, ancho_columna in ((f'r74_firma_responsable_{bloque}', anchos[-2]), (f'r74_firma_verificacion_{bloque}', anchos[-1])):
+                    x, y = pdf.get_x(), pdf.get_y()
+                    pdf.rect(x, y, ancho_columna, 50)
+                    _agregar_firma(pdf, datos, clave, x + 1, y + 1, ancho_columna - 2, 48)
+                    pdf.set_xy(x + ancho_columna, y)
+            else:
+                pdf.set_x(pdf.get_x() + sum(anchos[-3:]))
+            pdf.ln(10)
+        pdf.set_draw_color(0, 0, 0)
+        pdf.set_line_width(1)
+        pdf.line(pdf.l_margin, pdf.get_y(), pdf.l_margin + ancho, pdf.get_y())
+        pdf.set_line_width(0.2)
+    pdf.ln(4)
+    pdf.multi_cell(ancho, 6, 'Marque según corresponda: ✓ Cumple    X No Cumple    N/A No Aplica')
+    pdf.output(ruta_salida)
+    return ruta_salida
+
+
 def generar_pdf_diario(entry, codigo, datos, ruta_salida):
     """Genera el PDF de un formulario diario con iconos opcionales en el encabezado."""
+    if codigo == 'R-74':
+        return generar_pdf_r74(entry, codigo, datos, ruta_salida)
+    if codigo == 'R-53':
+        return generar_pdf_r53(entry, codigo, datos, ruta_salida)
+    if codigo == 'R-50':
+        return generar_pdf_r50(entry, codigo, datos, ruta_salida)
+    if codigo == 'R-28':
+        return generar_pdf_r28(entry, codigo, datos, ruta_salida)
+    if codigo == 'R-21':
+        return generar_pdf_r21(entry, codigo, datos, ruta_salida)
+    if codigo == 'R-39':
+        return generar_pdf_r39(entry, codigo, datos, ruta_salida)
+    if codigo == 'R-07':
+        return generar_pdf_r07(entry, codigo, datos, ruta_salida)
+    if codigo == 'R-71':
+        return generar_pdf_r71(entry, codigo, datos, ruta_salida)
+
     pdf = PDFBase(entry, codigo)
     ancho_pagina = pdf.w - 2 * pdf.l_margin
     campos = entry.get('campos', [])
@@ -626,6 +1076,51 @@ def generar_pdf_medicion(entry, codigo, datos, ruta_salida):
     return ruta_salida
 
 
+def generar_pdf_tabla(entry, codigo, datos, ruta_salida):
+    """Genera el PDF de una tabla de productos y temperaturas."""
+    pdf = PDFBase(entry, codigo, orientation='L')
+    ancho_pagina = pdf.w - 2 * pdf.l_margin
+
+    pdf.set_font('Helvetica', '', 8)
+    ancho_info = ancho_pagina / 3
+    pdf.cell(ancho_info, 6, f"Area: {_valor(datos, 'area')}")
+    pdf.cell(ancho_info, 6, f"Responsable: {_valor(datos, 'responsable')}")
+    pdf.cell(ancho_info, 6, f"Supervisor: {_valor(datos, 'supervisor')}", ln=1)
+    pdf.cell(ancho_pagina, 6, f"Fecha: {_valor(datos, 'fecha')}", ln=1)
+    pdf.ln(3)
+
+    anchos = [10, 100, 57, 55, ancho_pagina - 222]
+    encabezados = ['#', 'Producto', 'Lote', 'T1 (C)', 'T2 (C)']
+    pdf.set_font('Helvetica', 'B', 7)
+    for encabezado, ancho in zip(encabezados, anchos):
+        pdf.cell(ancho, 10, encabezado, border=1, align='C')
+    pdf.ln(10)
+
+    pdf.set_font('Helvetica', '', 7)
+    for indice in range(5):
+        valores = (
+            str(indice + 1),
+            _valor(datos, f'producto_{indice}'),
+            _valor(datos, f'lote_{indice}'),
+            _valor(datos, f't1_{indice}'),
+            _valor(datos, f't2_{indice}'),
+        )
+        for valor, ancho in zip(valores, anchos):
+            pdf.cell(ancho, 12, valor, border=1, align='C')
+        pdf.ln(12)
+
+    pdf.ln(8)
+    mitad_pagina = ancho_pagina / 2
+    y_firmas = pdf.get_y()
+    pdf.set_font('Helvetica', '', 8)
+    pdf.cell(mitad_pagina, 6, _etiqueta_firma(datos, 'Firma de responsable', 'responsable'))
+    pdf.cell(mitad_pagina, 6, _etiqueta_firma(datos, 'Firma supervisor', 'supervisor'), ln=1)
+    _agregar_firma(pdf, datos, 'firma_responsable', pdf.l_margin, y_firmas + 6)
+    _agregar_firma(pdf, datos, 'firma_supervisor', pdf.l_margin + mitad_pagina, y_firmas + 6)
+    pdf.output(ruta_salida)
+    return ruta_salida
+
+
 def generar_pdf(codigo, tipo, entry, datos):
     """
     Punto de entrada único. Dispatcha según el tipo de formulario.
@@ -653,9 +1148,9 @@ def generar_pdf(codigo, tipo, entry, datos):
             generar_pdf_secciones(entry, codigo, datos, ruta_absoluta)
     elif tipo == 'medicion':
         generar_pdf_medicion(entry, codigo, datos, ruta_absoluta)
+    elif tipo == 'tabla':
+        generar_pdf_tabla(entry, codigo, datos, ruta_absoluta)
     else:
-        # TODO: implementar generar_pdf_grid, generar_pdf_medicion,
-        # generar_pdf_tabla, generar_pdf_secciones (mismo patrón que arriba)
         raise NotImplementedError(f"Generador de PDF para tipo '{tipo}' aún no implementado")
 
     # Ruta relativa para servir el archivo vía Flask (static/pdfs/archivo.pdf)
