@@ -316,10 +316,9 @@ def formulario(tipo, codigo):
                             if not datos.get(f'persona_{indice}_{firma}', '').startswith('data:image/'):
                                 faltantes.append(f'firma de la fila {indice + 1}')
                 elif tipo == 'diario' and codigo == 'R-01':
-                    for indice in range(len(entry.get('puntos_monitoreo', []))):
-                        for firma in ('responsable', 'supervisor'):
-                            if not datos.get(f'r01_{indice}_firma_{firma}', '').startswith('data:image/'):
-                                faltantes.append(f'firma de la fila {indice + 1}')
+                    for firma in ('responsable', 'supervisor'):
+                        if not datos.get(f'r01_0_firma_{firma}', '').startswith('data:image/'):
+                            faltantes.append('firma de la fila 1')
                 elif tipo == 'diario' and codigo == 'R-39':
                     for indice in range(len(entry.get('dias', []))):
                         for firma in ('responsable', 'verificacion'):
@@ -490,10 +489,30 @@ def formulario(tipo, codigo):
                 tipo=tipo,
                 modulo=entry.get('modulo'),
                 usuario_id=current_user.id,
-                datos_json=json.dumps(datos)
+                datos_json='{}',
             )
-            
             db.session.add(formulario_obj)
+            db.session.flush()
+
+            if tipo == 'medicion' and codigo == 'R-61':
+                carpeta_fotos = os.path.join(app.static_folder, 'uploads', 'r61')
+                os.makedirs(carpeta_fotos, exist_ok=True)
+                extensiones_permitidas = {'.jpg', '.jpeg', '.png', '.webp'}
+
+                for campo in ('foto_ingreso_previo', 'foto_atomizador'):
+                    archivo = request.files.get(campo)
+                    if not archivo or not archivo.filename:
+                        raise ValueError('Debes tomar las dos fotografías antes de guardar.')
+
+                    extension = os.path.splitext(archivo.filename)[1].lower()
+                    if extension not in extensiones_permitidas:
+                        raise ValueError('Las fotografías deben ser archivos JPG, PNG o WEBP.')
+
+                    nombre = f'r61_{formulario_obj.id}_{campo}_{ahora_guatemala().strftime("%Y%m%d%H%M%S")}{extension}'
+                    archivo.save(os.path.join(carpeta_fotos, nombre))
+                    datos[campo] = f'uploads/r61/{nombre}'
+
+            formulario_obj.datos_json = json.dumps(datos)
             db.session.commit()
 
             # Generar el PDF del chequeo (si el tipo ya está soportado)

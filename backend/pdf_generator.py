@@ -862,20 +862,20 @@ def generar_pdf_r01(entry, codigo, datos, ruta_salida):
         pdf.cell(ancho, 12, encabezado, border=1, align='C')
     pdf.ln(12)
     pdf.set_font('Helvetica', '', 7)
-    for indice, punto in enumerate(entry.get('puntos_monitoreo', [])):
-        valores = [
-            _valor(datos, f'r01_{indice}_fecha'), punto,
-            _valor(datos, f'r01_{indice}_resultado', 'X'),
-        ]
-        for valor, ancho in zip(valores, anchos[:3]):
-            pdf.cell(ancho, 14, valor, border=1, align='C')
-        for firma, ancho in zip(('responsable', 'supervisor'), anchos[3:5]):
-            x, y = pdf.get_x(), pdf.get_y()
-            pdf.rect(x, y, ancho, 14)
-            _agregar_firma(pdf, datos, f'r01_{indice}_firma_{firma}', x + 1, y + 1, ancho - 2, 12)
-            pdf.set_xy(x + ancho, y)
-        pdf.cell(anchos[5], 14, _valor(datos, f'r01_{indice}_observaciones'), border=1)
-        pdf.ln(14)
+    valores = [
+        _valor(datos, 'r01_0_fecha'),
+        _valor(datos, 'r01_0_punto_monitoreo'),
+        _valor(datos, 'r01_0_resultado', 'X'),
+    ]
+    for valor, ancho in zip(valores, anchos[:3]):
+        pdf.cell(ancho, 14, valor, border=1, align='C')
+    for firma, ancho in zip(('responsable', 'supervisor'), anchos[3:5]):
+        x, y = pdf.get_x(), pdf.get_y()
+        pdf.rect(x, y, ancho, 14)
+        _agregar_firma(pdf, datos, f'r01_0_firma_{firma}', x + 1, y + 1, ancho - 2, 12)
+        pdf.set_xy(x + ancho, y)
+    pdf.cell(anchos[5], 14, _valor(datos, 'r01_0_observaciones'), border=1)
+    pdf.ln(14)
     pdf.ln(4)
     pdf.set_font('Helvetica', '', 7)
     pdf.multi_cell(ancho_pagina, 5, 'Rango de referencia: 0.5 a 1.0 ppm', border=1)
@@ -1049,8 +1049,8 @@ def generar_pdf_medicion(entry, codigo, datos, ruta_salida):
     encabezados = [
         ('Fecha', 'fecha_medicion'),
         ('Verificacion', 'verificacion'),
-        ('Resultado ingreso previo', 'resultado_ingreso_previo'),
-        ('Resultado atomizador', 'resultado_atomizador'),
+        ('Resultado ingreso previo (PPM)', 'resultado_ingreso_previo'),
+        ('Resultado atomizador (PPM)', 'resultado_atomizador'),
         ('Cumple (si/no)', 'cumple'),
         ('Observaciones', 'observaciones'),
     ]
@@ -1064,13 +1064,59 @@ def generar_pdf_medicion(entry, codigo, datos, ruta_salida):
     for (_, clave), ancho in zip(encabezados, anchos):
         pdf.cell(ancho, 18, _valor(datos, clave), border=1, align='C')
     pdf.ln(24)
+
+    if codigo == 'R-61':
+        fotos = (
+            ('Fotografía resultado ingreso previo', 'foto_ingreso_previo'),
+            ('Fotografía resultado atomizador', 'foto_atomizador'),
+        )
+        ancho_foto = (ancho_pagina - 5) / 2
+        alto_foto = 30
+        y_fotos = pdf.get_y()
+
+        for indice, (etiqueta, clave) in enumerate(fotos):
+            x_foto = pdf.l_margin + indice * (ancho_foto + 5)
+            pdf.set_xy(x_foto, y_fotos)
+            pdf.set_font('Helvetica', 'B', 7)
+            pdf.cell(ancho_foto, 5, etiqueta, border=1, align='C')
+            ruta_foto = _valor(datos, clave)
+            ruta_absoluta = os.path.join(CARPETA_STATIC, ruta_foto) if ruta_foto else None
+
+            if ruta_absoluta and os.path.isfile(ruta_absoluta):
+                try:
+                    with Image.open(ruta_absoluta) as imagen:
+                        imagen_ancho, imagen_alto = imagen.size
+                    escala = min((ancho_foto - 2) / imagen_ancho, (alto_foto - 2) / imagen_alto)
+                    imagen_pdf_ancho = imagen_ancho * escala
+                    imagen_pdf_alto = imagen_alto * escala
+                    pdf.rect(x_foto, y_fotos + 5, ancho_foto, alto_foto)
+                    pdf.image(
+                        ruta_absoluta,
+                        x=x_foto + (ancho_foto - imagen_pdf_ancho) / 2,
+                        y=y_fotos + 5 + (alto_foto - imagen_pdf_alto) / 2,
+                        w=imagen_pdf_ancho,
+                        h=imagen_pdf_alto,
+                    )
+                except (OSError, RuntimeError, ValueError):
+                    pdf.rect(x_foto, y_fotos + 5, ancho_foto, alto_foto)
+                    pdf.set_xy(x_foto, y_fotos + 17)
+                    pdf.set_font('Helvetica', '', 7)
+                    pdf.cell(ancho_foto, 6, 'Fotografía no disponible', align='C')
+            else:
+                pdf.rect(x_foto, y_fotos + 5, ancho_foto, alto_foto)
+                pdf.set_xy(x_foto, y_fotos + 17)
+                pdf.set_font('Helvetica', '', 7)
+                pdf.cell(ancho_foto, 6, 'Sin fotografía', align='C')
+
+            pdf.set_y(y_fotos + alto_foto + 9)
+
     pdf.set_font('Helvetica', '', 8)
     pdf.cell(ancho_pagina / 2, 6, _etiqueta_firma(datos, 'Firma de responsable', 'responsable'))
     pdf.cell(ancho_pagina / 2, 6, _etiqueta_firma(datos, 'Firma supervisor', 'supervisor'), ln=1)
     y_firmas = pdf.get_y()
     _agregar_firma(pdf, datos, 'firma_responsable', pdf.l_margin, y_firmas)
     _agregar_firma(pdf, datos, 'firma_supervisor', pdf.l_margin + ancho_pagina / 2, y_firmas)
-    pdf.ln(25)
+    pdf.ln(18)
     _agregar_notas_formato(pdf, entry, ancho_pagina)
     pdf.output(ruta_salida)
     return ruta_salida

@@ -22,6 +22,11 @@ CATALOGO = {
         "titulo_linea2": "SERVICIOS SANITARIOS",
         "edicion": "Edicion 7",
         "fecha_edicion": "Septiembre 2025",
+        "ubicacion_opciones": [
+            "Baño de Hombres",
+            "Baño de Mujeres",
+            "Baño de Oficina",
+        ],
         "columnas": [
             {"nombre": "Papel toalla", "codigo": "PT", "icono": "papel_toalla_r41"},
             {"nombre": "Jabon liquido", "codigo": "JL", "icono": "jabon_liquido_r41"},

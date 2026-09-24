@@ -39,13 +39,23 @@
         </div>
 
         <div class="form-group">
-            <label>Resultado ingreso previo</label>
-            <input type="text" name="resultado_ingreso_previo" required>
+            <label>Resultado ingreso previo (PPM)</label>
+            <input type="number" name="resultado_ingreso_previo" step="0.01" min="0" placeholder="0.00" required>
+            {% if codigo == 'R-61' %}
+            <button type="button" class="btn btn-secondary btn-foto-r61" data-foto="ingreso_previo" style="margin-top: 0.75rem;">TOMAR FOTOGRAFÍA</button>
+            <div id="fotoEstado_ingreso_previo" style="margin-top: 0.5rem; color: #5B6B67;">Fotografía obligatoria pendiente</div>
+            <img id="fotoVista_ingreso_previo" alt="Vista previa de resultado ingreso previo" style="display: none; max-width: 320px; width: 100%; margin-top: 0.75rem; border: 1px solid #ddd; border-radius: 4px;">
+            {% endif %}
         </div>
 
         <div class="form-group">
-            <label>Resultado atomizador</label>
-            <input type="text" name="resultado_atomizador" required>
+            <label>Resultado atomizador (PPM)</label>
+            <input type="number" name="resultado_atomizador" step="0.01" min="0" placeholder="0.00" required>
+            {% if codigo == 'R-61' %}
+            <button type="button" class="btn btn-secondary btn-foto-r61" data-foto="atomizador" style="margin-top: 0.75rem;">TOMAR FOTOGRAFÍA</button>
+            <div id="fotoEstado_atomizador" style="margin-top: 0.5rem; color: #5B6B67;">Fotografía obligatoria pendiente</div>
+            <img id="fotoVista_atomizador" alt="Vista previa de resultado atomizador" style="display: none; max-width: 320px; width: 100%; margin-top: 0.75rem; border: 1px solid #ddd; border-radius: 4px;">
+            {% endif %}
         </div>
 
         <div class="form-group">
@@ -78,6 +88,19 @@
     </form>
 </div>
 
+{% if codigo == 'R-61' %}
+<div id="camaraR61" style="display: none; position: fixed; inset: 0; z-index: 10; background: rgba(0, 0, 0, 0.85); padding: 2rem;">
+    <div style="max-width: 640px; margin: 0 auto; background: white; padding: 1rem; border-radius: 6px;">
+        <video id="vistaCamaraR61" autoplay playsinline style="width: 100%; background: #111;"></video>
+        <canvas id="capturaCamaraR61" style="display: none;"></canvas>
+        <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
+            <button type="button" id="capturarFotoR61" class="btn btn-primary">CAPTURAR FOTO</button>
+            <button type="button" id="cerrarCamaraR61" class="btn btn-secondary">CERRAR CÁMARA</button>
+        </div>
+    </div>
+</div>
+{% endif %}
+
 <script>
 function limpiarFirma(canvasId) {
     const canvas = document.getElementById(canvasId);
@@ -89,6 +112,16 @@ function limpiarFirma(canvasId) {
 document.getElementById('formMedicion').addEventListener('submit', async function(e) {
     e.preventDefault();
     const formData = new FormData(this);
+    {% if codigo == 'R-61' %}
+    const fotosRequeridas = ['ingreso_previo', 'atomizador'];
+    if (fotosRequeridas.some((campo) => !fotosR61[campo])) {
+        mostrarAlerta('danger', 'Debes tomar las dos fotografías antes de guardar.');
+        return;
+    }
+    fotosRequeridas.forEach((campo) => {
+        formData.append(`foto_${campo}`, fotosR61[campo], `r61_${campo}.jpg`);
+    });
+    {% endif %}
     agregarFirmasAlFormulario(formData);
     
     try {
@@ -108,5 +141,61 @@ document.getElementById('formMedicion').addEventListener('submit', async functio
         mostrarAlerta('danger', 'Error: ' + error.message);
     }
 });
+
+{% if codigo == 'R-61' %}
+const fotosR61 = {};
+let campoFotoR61 = null;
+let streamCamaraR61 = null;
+const modalCamaraR61 = document.getElementById('camaraR61');
+const vistaCamaraR61 = document.getElementById('vistaCamaraR61');
+const capturaCamaraR61 = document.getElementById('capturaCamaraR61');
+
+document.querySelectorAll('.btn-foto-r61').forEach((boton) => {
+    boton.addEventListener('click', async () => {
+        if (!navigator.mediaDevices?.getUserMedia) {
+            mostrarAlerta('danger', 'Este navegador no permite acceder a la cámara.');
+            return;
+        }
+        campoFotoR61 = boton.dataset.foto;
+        try {
+            streamCamaraR61 = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: { ideal: 'environment' } },
+                audio: false,
+            });
+            vistaCamaraR61.srcObject = streamCamaraR61;
+            modalCamaraR61.style.display = 'block';
+        } catch (error) {
+            mostrarAlerta('danger', 'No se pudo abrir la cámara. Debes conceder el permiso.');
+        }
+    });
+});
+
+function cerrarCamaraR61() {
+    streamCamaraR61?.getTracks().forEach((track) => track.stop());
+    streamCamaraR61 = null;
+    vistaCamaraR61.srcObject = null;
+    modalCamaraR61.style.display = 'none';
+}
+
+document.getElementById('capturarFotoR61').addEventListener('click', () => {
+    capturaCamaraR61.width = vistaCamaraR61.videoWidth;
+    capturaCamaraR61.height = vistaCamaraR61.videoHeight;
+    if (!capturaCamaraR61.width || !capturaCamaraR61.height) {
+        mostrarAlerta('danger', 'La cámara todavía no está lista. Espera un momento y vuelve a capturar.');
+        return;
+    }
+    capturaCamaraR61.getContext('2d').drawImage(vistaCamaraR61, 0, 0);
+    capturaCamaraR61.toBlob((foto) => {
+        fotosR61[campoFotoR61] = foto;
+        const vistaPrevia = document.getElementById(`fotoVista_${campoFotoR61}`);
+        vistaPrevia.src = URL.createObjectURL(foto);
+        vistaPrevia.style.display = 'block';
+        document.getElementById(`fotoEstado_${campoFotoR61}`).textContent = 'Fotografía tomada en tiempo real';
+        cerrarCamaraR61();
+    }, 'image/jpeg', 0.9);
+});
+
+document.getElementById('cerrarCamaraR61').addEventListener('click', cerrarCamaraR61);
+{% endif %}
 </script>
 {% endblock %}

@@ -18,7 +18,16 @@
         
         <div class="form-group">
             <label>Ubicación</label>
+            {% if entry.ubicacion_opciones %}
+            <select name="ubicacion" required>
+                <option value="">Selecciona una ubicación</option>
+                {% for ubicacion in entry.ubicacion_opciones %}
+                <option value="{{ ubicacion }}">{{ ubicacion }}</option>
+                {% endfor %}
+            </select>
+            {% else %}
             <input type="text" name="ubicacion" placeholder="Ingresa la ubicación" required>
+            {% endif %}
         </div>
         
         <div class="form-group">
