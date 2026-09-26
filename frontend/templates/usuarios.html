@@ -39,9 +39,17 @@
             </div>
             <div class="form-group">
                 <label for="modulos">Módulos</label>
-                <select id="modulos" name="modulos" multiple required style="min-height: 8rem;">
+                <select id="modulos" name="modulos" multiple style="min-height: 8rem;">
                     {% for modulo in modulos %}
                     <option value="{{ modulo }}">{{ modulo }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="formularios_permitidos">Registros R permitidos</label>
+                <select id="formularios_permitidos" name="formularios_permitidos" multiple style="min-height: 8rem;">
+                    {% for codigo, formulario in formularios_disponibles|dictsort %}
+                    <option value="{{ codigo }}">{{ codigo }} - {{ formulario[1].titulo_linea1 }}</option>
                     {% endfor %}
                 </select>
             </div>
@@ -59,6 +67,7 @@
                     <th style="padding: 0.65rem; text-align: left;">Correo</th>
                     <th style="padding: 0.65rem; text-align: left;">Rol</th>
                     <th style="padding: 0.65rem; text-align: left;">Módulo</th>
+                    <th style="padding: 0.65rem; text-align: left;">R permitidos</th>
                     <th style="padding: 0.65rem; text-align: left;">Estado</th>
                     <th style="padding: 0.65rem; text-align: left;">Acciones</th>
                 </tr>
@@ -71,6 +80,13 @@
                     <td style="padding: 0.65rem; border: 1px solid #ddd;">{{ usuario.email }}</td>
                     <td style="padding: 0.65rem; border: 1px solid #ddd;">{{ usuario.rol }}</td>
                     <td style="padding: 0.65rem; border: 1px solid #ddd;">{{ usuario.modulo.replace(',', ', ') if usuario.modulo else 'Todos' }}</td>
+                    <td style="padding: 0.65rem; border: 1px solid #ddd; min-width: 150px;">
+                        {% if usuario.formularios_permitidos is none %}
+                        Todos los R de sus módulos
+                        {% else %}
+                        {{ registros_por_usuario[usuario.id]|sort|join(', ') if registros_por_usuario[usuario.id] else 'Ninguno' }}
+                        {% endif %}
+                    </td>
                     <td style="padding: 0.65rem; border: 1px solid #ddd;">{{ 'Activo' if usuario.activo else 'Inactivo' }}</td>
                     <td style="padding: 0.65rem; border: 1px solid #ddd; white-space: nowrap;">
                         {% if usuario.id != current_user.id %}
@@ -86,12 +102,20 @@
                             <button type="submit" class="btn btn-primary">Cambiar</button>
                         </form>
                         <form method="POST" action="{{ url_for('actualizar_modulos_usuario', usuario_id=usuario.id) }}" style="display: inline-flex; gap: 0.35rem; margin: 0.35rem 0 0 0;">
-                            <select name="modulos" multiple required style="width: 190px; min-height: 4.5rem;">
+                            <select name="modulos" multiple style="width: 190px; min-height: 4.5rem;">
                                 {% for modulo in modulos %}
                                 <option value="{{ modulo }}" {% if usuario.modulo and modulo in usuario.modulo.split(',') %}selected{% endif %}>{{ modulo }}</option>
                                 {% endfor %}
                             </select>
                             <button type="submit" class="btn btn-primary">Guardar módulos</button>
+                        </form>
+                        <form method="POST" action="{{ url_for('actualizar_formularios_usuario', usuario_id=usuario.id) }}" style="display: flex; gap: 0.35rem; margin: 0.35rem 0 0 0;">
+                            <select name="formularios_permitidos" multiple style="width: 220px; min-height: 7rem;">
+                                {% for codigo, formulario in formularios_disponibles|dictsort %}
+                                <option value="{{ codigo }}" {% if codigo in registros_por_usuario[usuario.id] %}selected{% endif %}>{{ codigo }} - {{ formulario[1].titulo_linea1 }}</option>
+                                {% endfor %}
+                            </select>
+                            <button type="submit" class="btn btn-primary">Guardar R</button>
                         </form>
                         {% else %}
                         Usuario actual
@@ -99,7 +123,7 @@
                     </td>
                 </tr>
                 {% else %}
-                <tr><td colspan="7" style="padding: 0.65rem;">No hay usuarios registrados.</td></tr>
+                <tr><td colspan="8" style="padding: 0.65rem;">No hay usuarios registrados.</td></tr>
                 {% endfor %}
             </tbody>
         </table>

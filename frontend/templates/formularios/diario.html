@@ -18,8 +18,11 @@
             <label>Fecha y hora del llenado</label>
             <input type="text" name="fecha" value="{{ fecha_actual }}" readonly>
         </div>
-        {% if codigo not in ['R-28', 'R-50'] %}
+        {% if codigo not in ['R-28', 'R-50', 'R-74'] or (personal_fijo and codigo != 'R-74') %}
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem;">
+            {% if personal_fijo %}
+            {% include 'formularios/_personal_asignado.html' %}
+            {% else %}
             <div class="form-group">
                 <label>Responsable</label>
                 <input type="text" name="responsable" value="{{ borrador.get('responsable', usuario.nombre_completo) }}" required>
@@ -28,6 +31,7 @@
                 <label>Supervisor</label>
                 <input type="text" name="supervisor" value="{{ borrador.get('supervisor', '') }}" required>
             </div>
+            {% endif %}
         </div>
         {% endif %}
 
@@ -80,8 +84,34 @@
         <div style="display: grid; grid-template-columns: repeat(2, minmax(280px, 1fr)); gap: 1rem;"><div class="form-group"><label>Firma del empleado afectado</label><canvas id="r28_firma_empleado" data-firma data-form-field="r28_firma_empleado" width="400" height="120" style="width: 100%; height: 120px;"></canvas><button type="button" onclick="limpiarFirma('r28_firma_empleado')" class="btn btn-secondary">Limpiar firma</button><input type="date" name="r28_fecha_firma_empleado"></div><div class="form-group"><label>Firma del supervisor</label><canvas id="r28_firma_supervisor" data-firma data-form-field="r28_firma_supervisor" width="400" height="120" style="width: 100%; height: 120px;"></canvas><button type="button" onclick="limpiarFirma('r28_firma_supervisor')" class="btn btn-secondary">Limpiar firma</button><input type="date" name="r28_fecha_firma_supervisor"></div></div>
         {% elif codigo == 'R-74' %}
         <div style="display: grid; grid-template-columns: repeat(2, minmax(240px, 1fr)); gap: .75rem; margin: 1rem 0;"><div class="form-group"><label>Mes</label><input type="text" name="r74_mes" value="{{ borrador.get('r74_mes', '') }}" required></div><div class="form-group"><label>Año</label><input type="text" name="r74_anio" value="{{ borrador.get('r74_anio', '') }}" required></div></div>
-        <div class="form-group"><label>Nombre responsable</label><input type="text" name="r74_responsable" value="{{ borrador.get('r74_responsable', usuario.nombre_completo) }}" required></div>
-        <div class="form-group"><label>Nombre verificador</label><input type="text" name="r74_verificador" value="{{ borrador.get('r74_verificador', '') }}" required></div>
+        <div class="form-group">
+            <label for="r74_responsable">Nombre responsable</label>
+            {% if personal_fijo %}
+            <select id="r74_responsable" name="r74_responsable" required>
+                {% for nombre in personal_fijo.responsables %}
+                <option value="{{ nombre }}" {% if borrador.get('r74_responsable', personal_fijo.responsables[0]) == nombre %}selected{% endif %}>{{ nombre }}</option>
+                {% endfor %}
+            </select>
+            {% else %}
+            <input type="text" name="r74_responsable" value="{{ borrador.get('r74_responsable', usuario.nombre_completo) }}" required>
+            {% endif %}
+        </div>
+        <div class="form-group">
+            <label for="r74_verificador">Nombre verificador</label>
+            {% if personal_fijo and personal_fijo.supervisores %}
+            <select id="r74_verificador" name="r74_verificador" required>
+                {% for nombre in personal_fijo.supervisores %}
+                <option value="{{ nombre }}" {% if borrador.get('r74_verificador', personal_fijo.supervisores[0]) == nombre %}selected{% endif %}>{{ nombre }}</option>
+                {% endfor %}
+            </select>
+            {% elif personal_fijo %}
+            <select id="r74_verificador" name="r74_verificador">
+                <option value="" selected>Sin supervisor asignado</option>
+            </select>
+            {% else %}
+            <input type="text" name="r74_verificador" value="{{ borrador.get('r74_verificador', '') }}" required>
+            {% endif %}
+        </div>
         <div style="overflow-x: auto; margin: 1rem 0;"><table style="width: 100%; min-width: 1250px; border-collapse: collapse;"><thead><tr style="background: #F4F5F0;"><th>Fecha</th><th>Horario del lavado de manos</th>{% for colaborador in entry.colaboradores %}<th>{{ colaborador }}</th>{% endfor %}<th>Observaciones</th><th>Firma responsable</th><th>Firma verificación</th></tr></thead><tbody>
         {% for bloque in range(entry.bloques) %}{% for horario in entry.horarios %}{% set fila = loop.index0 %}<tr>{% if fila == 0 %}<td rowspan="5"><input type="date" name="r74_bloque_{{ bloque }}_fecha" value="{{ borrador.get('r74_bloque_' ~ bloque ~ '_fecha', '') }}"></td>{% endif %}<td>{{ horario }}</td>{% for colaborador in entry.colaboradores %}{% set colaborador_idx = loop.index0 %}<td style="text-align:center;"><input type="checkbox" name="r74_{{ bloque }}_{{ fila }}_colaborador_{{ colaborador_idx }}" value="CUMPLE" {% if borrador.get('r74_' ~ bloque ~ '_' ~ fila ~ '_colaborador_' ~ colaborador_idx) == 'CUMPLE' %}checked{% endif %}></td>{% endfor %}{% if fila == 0 %}<td rowspan="5"><input type="text" name="r74_bloque_{{ bloque }}_observaciones" value="{{ borrador.get('r74_bloque_' ~ bloque ~ '_observaciones', '') }}"></td><td rowspan="5"><canvas id="r74_firma_responsable_{{ bloque }}" data-firma data-form-field="r74_firma_responsable_{{ bloque }}" data-firma-inicial="{{ borrador.get('r74_firma_responsable_' ~ bloque, '') }}" width="130" height="70" style="width:130px;height:70px;"></canvas></td><td rowspan="5"><canvas id="r74_firma_verificacion_{{ bloque }}" data-firma data-form-field="r74_firma_verificacion_{{ bloque }}" data-firma-inicial="{{ borrador.get('r74_firma_verificacion_' ~ bloque, '') }}" width="130" height="70" style="width:130px;height:70px;"></canvas></td>{% endif %}</tr>{% endfor %}<tr><td colspan="12" style="height: 3px; border-top: 4px solid #111;"></td></tr>{% endfor %}
         </tbody></table></div><p>Marque según corresponda: ✓ Cumple &nbsp; X No Cumple &nbsp; N/A No Aplica</p>
@@ -171,14 +201,22 @@
         {% elif codigo == 'R-39' %}
         <div style="display: grid; grid-template-columns: repeat(2, minmax(260px, 1fr)); gap: 0.75rem; margin: 1rem 0;">
             <div class="form-group"><label>Mes</label><input type="text" name="r39_mes" value="{{ borrador.get('r39_mes', '') }}" required></div>
-            <div class="form-group"><label>Placas del camión</label><input type="text" name="r39_placas" value="{{ borrador.get('r39_placas', '') }}" required></div>
+            <div class="form-group">
+                <label for="r39_placas">Ruta / placas del camión</label>
+                <select id="r39_placas" name="r39_placas" required>
+                    <option value="">Seleccionar ruta</option>
+                    {% for ruta in ['RUTA 1: 603BVF', 'RUTA 2: 442BQJ'] %}
+                    <option value="{{ ruta }}" {% if borrador.get('r39_placas', '') == ruta %}selected{% endif %}>{{ ruta }}</option>
+                    {% endfor %}
+                </select>
+            </div>
         </div>
         <h3>Registro semanal</h3>
         <div style="overflow-x: auto; margin: 1rem 0;">
             <table style="width: 100%; min-width: 1150px; border-collapse: collapse;">
                 <thead>
                     <tr style="background: #F4F5F0;">
-                        {% for encabezado in ['Semana', 'Día', 'Fecha', 'Temperatura tomada inicio', 'Hora inicio', 'Temperatura tomada final', 'Hora final', 'Firma Responsable', 'Firma de verificación'] %}
+                        {% for encabezado in ['Día', 'Fecha', 'Temperatura tomada inicio', 'Hora inicio', 'Temperatura tomada final', 'Hora final', 'Firma Responsable', 'Firma de verificación'] %}
                         <th style="padding: 0.5rem; border: 1px solid #ddd;">{{ encabezado }}</th>
                         {% endfor %}
                     </tr>
@@ -187,7 +225,6 @@
                     {% for dia in entry.dias %}
                     {% set fila = loop.index0 %}
                     <tr>
-                        <td style="padding: 0.25rem; border: 1px solid #ddd;"><input type="text" name="r39_semana_{{ fila }}" value="{{ borrador.get('r39_semana_' ~ fila, '') }}" style="width: 70px;"></td>
                         <td style="padding: 0.5rem; border: 1px solid #ddd; text-align: center;">{{ dia }}</td>
                         <td style="padding: 0.25rem; border: 1px solid #ddd;"><input type="date" name="r39_fecha_{{ fila }}" value="{{ borrador.get('r39_fecha_' ~ fila, '') }}"></td>
                         <td style="padding: 0.25rem; border: 1px solid #ddd;"><input type="text" name="r39_temp_inicio_{{ fila }}" value="{{ borrador.get('r39_temp_inicio_' ~ fila, '') }}" placeholder="°C"></td>

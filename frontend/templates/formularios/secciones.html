@@ -20,6 +20,11 @@
             <input type="text" name="mes" value="{{ mes_actual }}" readonly>
         </div>
 
+        {% if personal_fijo %}
+        {% set supervisor_label = 'Verificado por' if entry.get('secciones_r02') else 'Supervisor' %}
+        {% include 'formularios/_personal_asignado.html' %}
+        {% endif %}
+
         {% if entry.get('secciones_r02') %}
         <h3>Aspectos por inspeccionar</h3>
         {% set ns = namespace(index=0) %}
@@ -40,6 +45,7 @@
         {% endfor %}
         {% endif %}
 
+        {% if not personal_fijo %}
         {% if entry.get('secciones_r02') %}
         <div class="form-group">
             <label>Responsable</label>
@@ -59,6 +65,7 @@
             <label>Supervisor</label>
             <input type="text" name="supervisor" required>
         </div>
+        {% endif %}
         {% endif %}
 
         {% if not entry.get('secciones_r02') %}

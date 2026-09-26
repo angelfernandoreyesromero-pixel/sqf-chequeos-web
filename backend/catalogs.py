@@ -3,6 +3,32 @@
 
 MODULOS = ["PRODUCCION", "RUTA", "LIMPIEZA", "CALIDAD"]
 
+ASIGNACION_PERSONAL = {
+    "R-41": {"responsables": ["Domingo Vazquez"], "supervisores": ["Genesis Lopez", "Estefany Pirir"]},
+    "R-27": {"responsables": ["Domingo Vazquez"], "supervisores": ["Harlet Carbajal"]},
+    "R-43": {"responsables": ["Domingo Vazquez"], "supervisores": ["Angel Reyes"]},
+    "R-67": {"responsables": ["Domingo Vazquez"], "supervisores": ["Genesis Lopez"]},
+    "R-38": {"responsables": ["Domingo Vazquez"], "supervisores": ["Genesis Lopez"]},
+    "R-71": {"responsables": ["Sarai Balan"], "supervisores": ["Angel Reyes"]},
+    "R-07": {"responsables": ["Angel Reyes"], "supervisores": ["Genesis Lopez"]},
+    "R-39": {"responsables": ["Cristian Paz", "Josue Jimenez"], "supervisores": ["Sarai Balan"]},
+    "R-42": {"responsables": ["Yolanda Mejia", "Petronila Lopez"], "supervisores": ["Gladys Perez"]},
+    "R-36": {"responsables": ["Gladys Perez", "Victoria Garcia", "Astrid Ajanel"], "supervisores": ["Genesis Lopez"]},
+    "R-05": {"responsables": ["Yolanda Mejia", "Petronila Lopez", "Victoria Garcia"], "supervisores": ["Gladys Perez"]},
+    "R-10": {"responsables": ["Gladys Perez", "Victoria Garcia", "Astrid Ajanel"], "supervisores": ["Genesis Lopez"]},
+    "R-21": {"responsables": ["Gladys Perez"], "supervisores": ["Genesis Lopez"]},
+    "R-61": {"responsables": ["Leandro Miranda"], "supervisores": ["Genesis Lopez"]},
+    "R-12": {"responsables": ["Genesis Lopez"], "supervisores": ["Leandro Miranda"]},
+    "R-03": {"responsables": ["Genesis Lopez"], "supervisores": ["Leandro Miranda"]},
+    "R-02": {"responsables": ["Genesis Lopez"], "supervisores": ["Leandro Miranda"]},
+    "R-01": {"responsables": ["Genesis Lopez"], "supervisores": ["Leandro Miranda"]},
+    "R-11": {"responsables": ["Genesis Lopez"], "supervisores": ["Leandro Miranda"]},
+    "R-28": {"responsables": ["Genesis Lopez"], "supervisores": ["Leandro Miranda"]},
+    "R-50": {"responsables": ["Genesis Lopez"], "supervisores": ["Leandro Miranda"]},
+    "R-53": {"responsables": ["Genesis Lopez"], "supervisores": []},
+    "R-74": {"responsables": ["Leandro Miranda"], "supervisores": []},
+}
+
 DIAS_SEMANA = ["Lunes", "Martes", "Miercoles", "Jueves", "Viernes", "Sabado", "Domingo"]
 
 MESES_ES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio",

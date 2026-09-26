@@ -1,0 +1,21 @@
+{% set borrador_personal = borrador|default({}) %}
+<div class="form-group">
+    <label for="responsable">Responsable</label>
+    <select id="responsable" name="responsable" required>
+        {% for nombre in personal_fijo.responsables %}
+        <option value="{{ nombre }}" {% if borrador_personal.get('responsable', personal_fijo.responsables[0]) == nombre %}selected{% endif %}>{{ nombre }}</option>
+        {% endfor %}
+    </select>
+</div>
+<div class="form-group">
+    <label for="supervisor">{{ supervisor_label|default('Supervisor') }}</label>
+    <select id="supervisor" name="supervisor" {% if personal_fijo.supervisores %}required{% endif %}>
+        {% if personal_fijo.supervisores %}
+            {% for nombre in personal_fijo.supervisores %}
+            <option value="{{ nombre }}" {% if borrador_personal.get('supervisor', personal_fijo.supervisores[0]) == nombre %}selected{% endif %}>{{ nombre }}</option>
+            {% endfor %}
+        {% else %}
+        <option value="" selected>Sin supervisor asignado</option>
+        {% endif %}
+    </select>
+</div>

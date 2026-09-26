@@ -18,13 +18,14 @@
         </div>
 
         <div class="form-group">
+            {% if personal_fijo %}
+            {% include 'formularios/_personal_asignado.html' %}
+            {% else %}
             <label>Nombre del Responsable</label>
             <input type="text" name="responsable" value="{{ usuario.nombre_completo }}" required>
-        </div>
-
-        <div class="form-group">
             <label>Supervisor</label>
             <input type="text" name="supervisor" placeholder="Selecciona supervisor" required>
+            {% endif %}
         </div>
 
         <h3 style="margin-top: 2rem;">Evaluación de Personal:</h3>

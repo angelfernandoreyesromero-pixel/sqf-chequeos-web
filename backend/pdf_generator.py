@@ -442,8 +442,8 @@ def generar_pdf_r39(entry, codigo, datos, ruta_salida):
     pdf.cell(ancho_pagina / 2, 7, f"Supervisor: {_valor(datos, 'supervisor')}", border=1, ln=1)
     pdf.ln(5)
 
-    encabezados = ['Semana', 'Día', 'Fecha', 'Temperatura tomada inicio', 'Hora inicio', 'Temperatura tomada final', 'Hora final', 'Firma responsable', 'Firma de verificación']
-    anchos = [18, 24, 25, 31, 23, 31, 23, 35, ancho_pagina - 210]
+    encabezados = ['Día', 'Fecha', 'Temperatura tomada inicio', 'Hora inicio', 'Temperatura tomada final', 'Hora final', 'Firma responsable', 'Firma de verificación']
+    anchos = [24, 25, 31, 23, 31, 23, 35, ancho_pagina - 192]
     pdf.set_font('Helvetica', 'B', 6)
     for encabezado, ancho in zip(encabezados, anchos):
         pdf.multi_cell(ancho, 8, encabezado, border=1, align='C', max_line_height=3)
@@ -452,16 +452,16 @@ def generar_pdf_r39(entry, codigo, datos, ruta_salida):
     pdf.set_font('Helvetica', '', 6)
     for fila, dia in enumerate(entry.get('dias', [])):
         valores = [
-            _valor(datos, f'r39_semana_{fila}'), dia,
-            _valor(datos, f'r39_fecha_{fila}'), _valor(datos, f'r39_temp_inicio_{fila}'),
+            dia, _valor(datos, f'r39_fecha_{fila}'),
+            _valor(datos, f'r39_temp_inicio_{fila}'),
             _valor(datos, f'r39_hora_inicio_{fila}'), _valor(datos, f'r39_temp_final_{fila}'),
             _valor(datos, f'r39_hora_final_{fila}'),
         ]
         for valor, ancho in zip(valores, anchos):
             pdf.cell(ancho, 13, valor, border=1, align='C')
         for clave, ancho in (
-            (f'r39_firma_responsable_{fila}', anchos[7]),
-            (f'r39_firma_verificacion_{fila}', anchos[8]),
+            (f'r39_firma_responsable_{fila}', anchos[6]),
+            (f'r39_firma_verificacion_{fila}', anchos[7]),
         ):
             x, y = pdf.get_x(), pdf.get_y()
             pdf.rect(x, y, ancho, 13)
@@ -542,6 +542,8 @@ def generar_pdf_r28(entry, codigo, datos, ruta_salida):
     pdf.set_font(fuente, '', 8)
     pdf.multi_cell(ancho, 5, 'Objetivo: Documentar todos los accidentes ocurridos dentro de la planta de empaque de productos cárnicos curados, asegurando que se lleven a cabo las acciones correctivas necesarias y se mantenga un entorno de trabajo seguro.')
     pdf.ln(5)
+    pdf.cell(ancho / 2, 7, f"Responsable: {_valor(datos, 'responsable')}", border=1)
+    pdf.cell(ancho / 2, 7, f"Supervisor: {_valor(datos, 'supervisor')}", border=1, ln=1)
     titulo('Datos del Accidente')
     pdf.cell(ancho / 3, 7, f"Fecha: {_valor(datos, 'r28_fecha_accidente')}", border=1)
     pdf.cell(ancho / 3, 7, f"Hora: {_valor(datos, 'r28_hora_accidente')}", border=1)
@@ -579,9 +581,11 @@ def generar_pdf_r28(entry, codigo, datos, ruta_salida):
 
 def generar_pdf_r50(entry, codigo, datos, ruta_salida):
     """Genera las dos páginas del control de limpieza y verificación R-50."""
-    pdf = PDFBase(entry, codigo, orientation='P')
+    pdf = PDFBase(entry, codigo, orientation='L')
     ancho = pdf.w - 2 * pdf.l_margin
     pdf.set_font('Helvetica', '', 7)
+    pdf.cell(ancho / 2, 6, f"Responsable: {_valor(datos, 'responsable')}", border=1)
+    pdf.cell(ancho / 2, 6, f"Supervisor: {_valor(datos, 'supervisor')}", border=1, ln=1)
     pdf.cell(ancho, 6, 'El empleado firma cada casilla cuando haya finalizado la tarea.', ln=1)
 
     for seccion in entry.get('secciones_limpieza', []):
@@ -672,52 +676,72 @@ def generar_pdf_r53(entry, codigo, datos, ruta_salida):
 
 def generar_pdf_r74(entry, codigo, datos, ruta_salida):
     """Genera el registro de lavado de manos R-74 en una página."""
-    pdf = PDFBase(entry, codigo, orientation='L')
+    pdf = PDFBase(entry, codigo, orientation='P')
     ancho = pdf.w - 2 * pdf.l_margin
-    pdf.set_font('Helvetica', '', 8)
+    colaboradores = entry.get('colaboradores', [])
+    horarios = entry.get('horarios', [])
+    altura_fila = 5
+    altura_bloque = len(horarios) * altura_fila
+    ancho_colaborador = (ancho - 15 - 24 - 23 - 22 - 22) / max(len(colaboradores), 1)
+    anchos = [15, 24] + [ancho_colaborador] * len(colaboradores) + [23, 22, 22]
+
+    pdf.set_font('Helvetica', '', 7)
     pdf.cell(ancho / 2, 7, f"Mes: {_valor(datos, 'r74_mes')}", border=1)
     pdf.cell(ancho / 2, 7, f"Año: {_valor(datos, 'r74_anio')}", border=1, ln=1)
     pdf.cell(ancho / 2, 7, f"Nombre Responsable: {_valor(datos, 'r74_responsable')}", border=1)
     pdf.cell(ancho / 2, 7, f"Nombre Verificador: {_valor(datos, 'r74_verificador')}", border=1, ln=1)
     pdf.ln(4)
-    colaboradores = entry.get('colaboradores', [])
-    anchos = [22, 28] + [22] * len(colaboradores) + [42, 34, 34]
     encabezados = ['Fecha', 'Horario'] + colaboradores + ['Observaciones', 'Firma responsable', 'Firma verificación']
-    pdf.set_font('Helvetica', 'B', 5)
+    altura_encabezado = 10
+    y_encabezado = pdf.get_y()
+    pdf.set_font('Helvetica', 'B', 4.5)
     for encabezado, ancho_columna in zip(encabezados, anchos):
-        pdf.multi_cell(ancho_columna, 8, encabezado, border=1, align='C', max_line_height=2.5)
-        pdf.set_xy(pdf.get_x() + ancho_columna, pdf.get_y() - 8)
-    pdf.ln(8)
-    pdf.set_font('Helvetica', '', 6)
+        x = pdf.get_x()
+        pdf.rect(x, y_encabezado, ancho_columna, altura_encabezado)
+        pdf.set_xy(x + 0.5, y_encabezado + 0.5)
+        pdf.multi_cell(ancho_columna - 1, 2.5, encabezado, align='C')
+        pdf.set_xy(x + ancho_columna, y_encabezado)
+    pdf.set_y(y_encabezado + altura_encabezado)
+    pdf.set_font('Helvetica', '', 5)
     for bloque in range(entry.get('bloques', 0)):
-        for fila, horario in enumerate(entry.get('horarios', [])):
+        for fila, horario in enumerate(horarios):
             if fila == 0:
                 x_fecha, y_fecha = pdf.get_x(), pdf.get_y()
-                pdf.rect(x_fecha, y_fecha, anchos[0], 5 * 10)
+                pdf.rect(x_fecha, y_fecha, anchos[0], altura_bloque)
                 pdf.text(x_fecha + 1, y_fecha + 5, _valor(datos, f'r74_bloque_{bloque}_fecha'))
                 pdf.set_x(x_fecha + anchos[0])
             else:
                 pdf.set_x(pdf.get_x() + anchos[0])
-            pdf.cell(anchos[1], 10, horario, border=1, align='C')
+            pdf.cell(anchos[1], altura_fila, horario, border=1, align='C')
             for colaborador_idx in range(len(colaboradores)):
                 valor = _valor(datos, f'r74_{bloque}_{fila}_colaborador_{colaborador_idx}')
-                pdf.cell(anchos[2 + colaborador_idx], 10, '✓' if valor == 'CUMPLE' else 'X', border=1, align='C')
+                x_estado, y_estado = pdf.get_x(), pdf.get_y()
+                ancho_estado = anchos[2 + colaborador_idx]
+                pdf.cell(ancho_estado, altura_fila, '' if valor == 'CUMPLE' else 'X', border=1, align='C')
+                if valor == 'CUMPLE':
+                    pdf.set_line_width(0.35)
+                    pdf.line(x_estado + 4.5, y_estado + 2.5, x_estado + 6, y_estado + 3.8)
+                    pdf.line(x_estado + 6, y_estado + 3.8, x_estado + 9.5, y_estado + 1.2)
+                    pdf.set_line_width(0.2)
             if fila == 0:
-                pdf.cell(anchos[-3], 50, _valor(datos, f'r74_bloque_{bloque}_observaciones'), border=1)
+                pdf.cell(anchos[-3], altura_bloque, _valor(datos, f'r74_bloque_{bloque}_observaciones'), border=1)
                 for clave, ancho_columna in ((f'r74_firma_responsable_{bloque}', anchos[-2]), (f'r74_firma_verificacion_{bloque}', anchos[-1])):
                     x, y = pdf.get_x(), pdf.get_y()
-                    pdf.rect(x, y, ancho_columna, 50)
-                    _agregar_firma(pdf, datos, clave, x + 1, y + 1, ancho_columna - 2, 48)
+                    pdf.rect(x, y, ancho_columna, altura_bloque)
+                    ancho_firma = ancho_columna - 2
+                    alto_firma = ancho_firma * 70 / 130
+                    y_firma = y + (altura_bloque - alto_firma) / 2
+                    _agregar_firma(pdf, datos, clave, x + 1, y_firma, ancho_firma, alto_firma)
                     pdf.set_xy(x + ancho_columna, y)
             else:
                 pdf.set_x(pdf.get_x() + sum(anchos[-3:]))
-            pdf.ln(10)
+            pdf.ln(altura_fila)
         pdf.set_draw_color(0, 0, 0)
-        pdf.set_line_width(1)
+        pdf.set_line_width(0.7)
         pdf.line(pdf.l_margin, pdf.get_y(), pdf.l_margin + ancho, pdf.get_y())
         pdf.set_line_width(0.2)
     pdf.ln(4)
-    pdf.multi_cell(ancho, 6, 'Marque según corresponda: ✓ Cumple    X No Cumple    N/A No Aplica')
+    pdf.multi_cell(ancho, 6, 'Marque según corresponda: C = Cumple    X = No Cumple    N/A = No Aplica')
     pdf.output(ruta_salida)
     return ruta_salida
 
