@@ -480,6 +480,21 @@ def formulario(tipo, codigo):
                         db.session.add(formulario_obj)
                         db.session.flush()
 
+                    if codigo == 'R-10':
+                        datos_previos = json.loads(formulario_obj.datos_json or '{}')
+                        for clave, valor in datos_previos.items():
+                            if clave.startswith('foto_') and clave not in datos:
+                                datos[clave] = valor
+                        carpeta_fotos = os.path.join(app.static_folder, 'uploads', 'r10')
+                        os.makedirs(carpeta_fotos, exist_ok=True)
+                        for indice in range(len(entry.get('horarios', []))):
+                            archivo = request.files.get(f'foto_{indice}')
+                            if archivo and archivo.filename:
+                                extension = os.path.splitext(archivo.filename)[1].lower() or '.jpg'
+                                nombre = f'r10_{formulario_obj.id}_{indice}_{ahora_guatemala().strftime("%Y%m%d%H%M%S")}{extension}'
+                                archivo.save(os.path.join(carpeta_fotos, nombre))
+                                datos[f'foto_{indice}'] = f'uploads/r10/{nombre}'
+
                     formulario_obj.datos_json = json.dumps(datos)
                     db.session.commit()
                     registrar_auditoria('guardar_borrador', 'formularios', formulario_obj.id)

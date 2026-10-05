@@ -47,11 +47,23 @@
             </div>
             <div class="form-group">
                 <label for="formularios_permitidos">Registros R permitidos</label>
-                <select id="formularios_permitidos" name="formularios_permitidos" multiple style="min-height: 8rem;">
-                    {% for codigo, formulario in formularios_disponibles|dictsort %}
-                    <option value="{{ codigo }}">{{ codigo }} - {{ formulario[1].titulo_linea1 }}</option>
+                <div id="formularios_permitidos" class="permisos-r-lista">
+                    {% for modulo in modulos %}
+                    <details class="permisos-r-modulo">
+                        <summary>{{ modulo }}</summary>
+                        <div class="permisos-r-opciones">
+                            {% for codigo, formulario in formularios_disponibles|dictsort %}
+                            {% if formulario[1].get('modulo') == modulo %}
+                            <label class="permiso-r-opcion">
+                                <input type="checkbox" name="formularios_permitidos" value="{{ codigo }}">
+                                <span>{{ codigo }} - {{ formulario[1].titulo_linea1 }}</span>
+                            </label>
+                            {% endif %}
+                            {% endfor %}
+                        </div>
+                    </details>
                     {% endfor %}
-                </select>
+                </div>
             </div>
         </div>
         <button type="submit" class="btn btn-primary">Crear usuario</button>
@@ -110,11 +122,23 @@
                             <button type="submit" class="btn btn-primary">Guardar módulos</button>
                         </form>
                         <form method="POST" action="{{ url_for('actualizar_formularios_usuario', usuario_id=usuario.id) }}" style="display: flex; gap: 0.35rem; margin: 0.35rem 0 0 0;">
-                            <select name="formularios_permitidos" multiple style="width: 220px; min-height: 7rem;">
-                                {% for codigo, formulario in formularios_disponibles|dictsort %}
-                                <option value="{{ codigo }}" {% if codigo in registros_por_usuario[usuario.id] %}selected{% endif %}>{{ codigo }} - {{ formulario[1].titulo_linea1 }}</option>
+                            <div class="permisos-r-lista permisos-r-lista-tabla">
+                                {% for modulo in modulos %}
+                                <details class="permisos-r-modulo">
+                                    <summary>{{ modulo }}</summary>
+                                    <div class="permisos-r-opciones">
+                                        {% for codigo, formulario in formularios_disponibles|dictsort %}
+                                        {% if formulario[1].get('modulo') == modulo %}
+                                        <label class="permiso-r-opcion">
+                                            <input type="checkbox" name="formularios_permitidos" value="{{ codigo }}" {% if codigo in registros_por_usuario[usuario.id] %}checked{% endif %}>
+                                            <span>{{ codigo }} - {{ formulario[1].titulo_linea1 }}</span>
+                                        </label>
+                                        {% endif %}
+                                        {% endfor %}
+                                    </div>
+                                </details>
                                 {% endfor %}
-                            </select>
+                            </div>
                             <button type="submit" class="btn btn-primary">Guardar R</button>
                         </form>
                         {% else %}

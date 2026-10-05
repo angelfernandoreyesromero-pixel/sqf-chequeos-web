@@ -50,7 +50,7 @@
         {% if entry.producto_label %}
         <div class="form-group">
             <label>{{ entry.producto_label }}</label>
-            <input type="text" name="producto" required>
+            <input type="text" name="producto" value="{{ borrador.get('producto', '') }}" required>
         </div>
         {% endif %}
         {% if codigo == 'R-28' %}
@@ -152,7 +152,7 @@
         {% endfor %}
         <h3>Verificación</h3>
         <div style="overflow-x: auto; margin: 1rem 0;"><table style="width: 100%; min-width: 900px; border-collapse: collapse;"><thead><tr style="background: #F4F5F0;"><th>Aspecto por verificar</th><th>Cumple</th><th>No cumple</th></tr></thead><tbody>
-        {% for aspecto in entry.aspectos_verificacion %}{% set aspecto_idx = loop.index0 %}<tr><td style="padding: 0.5rem; border: 1px solid #ddd;">{{ aspecto }}</td><td style="text-align: center; border: 1px solid #ddd;"><input type="radio" name="r50_verificacion_{{ aspecto_idx }}" value="CUMPLE"></td><td style="text-align: center; border: 1px solid #ddd;"><input type="radio" name="r50_verificacion_{{ aspecto_idx }}" value="NO CUMPLE"></td></tr>{% endfor %}
+        {% for aspecto in entry.aspectos_verificacion %}{% set aspecto_idx = loop.index0 %}<tr><td style="padding: 0.5rem; border: 1px solid #ddd;">{{ aspecto }}</td><td style="text-align: center; border: 1px solid #ddd;"><input type="radio" name="r50_verificacion_{{ aspecto_idx }}" value="CUMPLE" {% if borrador.get('r50_verificacion_' ~ aspecto_idx) == 'CUMPLE' %}checked{% endif %}></td><td style="text-align: center; border: 1px solid #ddd;"><input type="radio" name="r50_verificacion_{{ aspecto_idx }}" value="NO CUMPLE" {% if borrador.get('r50_verificacion_' ~ aspecto_idx) == 'NO CUMPLE' %}checked{% endif %}></td></tr>{% endfor %}
         </tbody></table></div>
         <div class="form-group"><label>Observaciones</label><textarea name="r50_observaciones">{{ borrador.get('r50_observaciones', '') }}</textarea></div>
         <div class="form-group"><label>Acciones correctivas (ejecutadas)</label><textarea name="r50_acciones_correctivas">{{ borrador.get('r50_acciones_correctivas', '') }}</textarea></div>
@@ -432,7 +432,7 @@
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0.75rem; margin: 1rem 0;">
             {% for campo in entry.campos %}
             <label style="display: flex; gap: 0.6rem; align-items: center; padding: 0.75rem; border: 1px solid #ddd; background: #F4F5F0;">
-                <input type="checkbox" name="cumple_{{ loop.index0 }}" value="CUMPLE">
+                <input type="checkbox" name="cumple_{{ loop.index0 }}" value="CUMPLE" {% if borrador.get('cumple_' ~ loop.index0) == 'CUMPLE' %}checked{% endif %}>
                 <span>{{ campo }}</span>
             </label>
             {% endfor %}
@@ -443,17 +443,17 @@
         {% if entry.rango %}<p><strong>Rango de referencia:</strong> {{ entry.rango }}</p>{% endif %}
         <div class="form-group">
             <label>Observaciones generales</label>
-            <textarea name="observaciones"></textarea>
+            <textarea name="observaciones">{{ borrador.get('observaciones', '') }}</textarea>
         </div>
         {% if codigo not in ['R-01', 'R-21', 'R-28', 'R-39', 'R-50', 'R-53', 'R-74'] %}
         <div class="form-group">
             <label>Firma del responsable</label>
-            <canvas id="canvasFirmaResp" width="400" height="150" data-firma></canvas>
+            <canvas id="canvasFirmaResp" width="400" height="150" data-firma data-firma-inicial="{{ borrador.get('firma_responsable', '') }}"></canvas>
             <button type="button" onclick="limpiarFirma('canvasFirmaResp')" class="btn btn-secondary">Limpiar firma</button>
         </div>
         <div class="form-group">
             <label>Firma del supervisor</label>
-            <canvas id="canvasFirmaSup" width="400" height="150" data-firma></canvas>
+            <canvas id="canvasFirmaSup" width="400" height="150" data-firma data-firma-inicial="{{ borrador.get('firma_supervisor', '') }}"></canvas>
             <button type="button" onclick="limpiarFirma('canvasFirmaSup')" class="btn btn-secondary">Limpiar firma</button>
         </div>
         {% endif %}
@@ -495,11 +495,7 @@ async function enviarFormularioDiario(accion) {
                 formData.append(`foto_${indice}`, foto, `r10_${indice}.jpg`);
             });
         }
-        if (['R-39', 'R-50', 'R-53', 'R-74'].includes('{{ codigo }}')) {
-            agregarFirmasAlFormulario(formData, accion === 'borrador');
-        } else if (accion !== 'borrador') {
-            agregarFirmasAlFormulario(formData);
-        }
+        agregarFirmasAlFormulario(formData, accion === 'borrador');
         const response = await fetch('{{ url_for("formulario", tipo="diario", codigo=codigo) }}', { method: 'POST', body: formData });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Error al guardar');
