@@ -9,6 +9,8 @@ services:
     envVars:
       - key: FLASK_ENV
         value: production
+      - key: DATABASE_URL
+        value: sqlite:////tmp/sqf_chequeos.db
       - key: SECRET_KEY
         generateValue: true
       - key: BOOTSTRAP_ADMIN_PASSWORD

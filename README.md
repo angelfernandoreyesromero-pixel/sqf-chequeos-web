@@ -121,7 +121,7 @@ El archivo `render.yaml` configura una prueba con el servicio web gratuito y SQL
 
 Si el Web Service se creó manualmente en vez de crear un Blueprint, agrega también en **Environment** las variables `BOOTSTRAP_ADMIN_PASSWORD`, `BOOTSTRAP_SUPERVISOR_PASSWORD` y `BOOTSTRAP_OPERARIO_PASSWORD`, cada una con una contraseña de prueba distinta. La variable `SECRET_KEY` también debe tener un valor secreto propio.
 
-El plan gratuito puede suspender el servicio cuando no se usa, y su disco local no es persistente. La base SQLite, los PDFs y las fotos pueden borrarse al reiniciar, suspender o volver a desplegar la aplicación. Esta configuración sirve solo para comprobar el funcionamiento; no la uses con datos reales. Para producción se necesita una base de datos y almacenamiento persistentes, que pueden tener costo.
+El plan gratuito puede suspender el servicio cuando no se usa, y su disco local no es persistente. La base SQLite usa almacenamiento temporal en Render, así que puede borrarse al reiniciar, suspender o volver a desplegar la aplicación. Los PDFs y las fotos también pueden perderse. Esta configuración sirve solo para comprobar el funcionamiento; no la uses con datos reales. Para producción se necesita una base de datos y almacenamiento persistentes, que pueden tener costo.
 
 ## 📝 Uso
 
