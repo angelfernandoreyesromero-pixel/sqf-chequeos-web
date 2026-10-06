@@ -11,7 +11,7 @@ from functools import wraps
 from flask import Flask, render_template, request, jsonify, redirect, url_for, session, send_from_directory, send_file, abort
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy import inspect, text
+from sqlalchemy import extract, inspect, text
 from werkzeug.security import generate_password_hash
 from config import config
 from models import db, Usuario, Formulario, Auditoria
@@ -715,11 +715,11 @@ def historial():
         consulta = consulta.filter(Formulario.usuario_id == current_user.id)
 
     if anio:
-        consulta = consulta.filter(db.func.strftime('%Y', Formulario.fecha_creacion) == str(anio))
+        consulta = consulta.filter(extract('year', Formulario.fecha_creacion) == anio)
     if mes and 1 <= mes <= 12:
-        consulta = consulta.filter(db.func.strftime('%m', Formulario.fecha_creacion) == f'{mes:02d}')
+        consulta = consulta.filter(extract('month', Formulario.fecha_creacion) == mes)
     if dia and 1 <= dia <= 31:
-        consulta = consulta.filter(db.func.strftime('%d', Formulario.fecha_creacion) == f'{dia:02d}')
+        consulta = consulta.filter(extract('day', Formulario.fecha_creacion) == dia)
 
     todos = consulta.order_by(Formulario.fecha_creacion.desc(), Formulario.id.desc()).all()
     for formulario_obj in todos:

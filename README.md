@@ -112,16 +112,16 @@ La aplicación estará disponible en: **http://localhost:5000**
 
 ## ☁️ Prueba de despliegue en Render
 
-El archivo `render.yaml` configura una prueba con el servicio web gratuito y SQLite, sin crear una base de datos de pago:
+El archivo `render.yaml` configura una prueba con el servicio web gratuito y una base PostgreSQL gratuita:
 
 1. Sube el proyecto a un repositorio de GitHub.
-2. En Render, crea un **Blueprint** y selecciona ese repositorio. Render leerá `render.yaml`; revisa los recursos y costos que muestra antes de confirmar.
+2. En Render, crea o sincroniza el **Blueprint** de ese repositorio. Render leerá `render.yaml` y propondrá un servicio web y una base PostgreSQL gratuitos; revisa los recursos antes de confirmar.
 3. Cuando termine el despliegue, consulta los registros y las variables generadas en el panel del servicio. El usuario inicial administrador es `admin`; su contraseña está en `BOOTSTRAP_ADMIN_PASSWORD`.
 4. Abre la URL que Render asignó al servicio e inicia sesión. Usa únicamente datos de prueba.
 
-Si el Web Service se creó manualmente en vez de crear un Blueprint, agrega también en **Environment** las variables `BOOTSTRAP_ADMIN_PASSWORD`, `BOOTSTRAP_SUPERVISOR_PASSWORD` y `BOOTSTRAP_OPERARIO_PASSWORD`, cada una con una contraseña de prueba distinta. La variable `SECRET_KEY` también debe tener un valor secreto propio.
+Si el Web Service se creó manualmente en vez de crear un Blueprint, crea también una base PostgreSQL gratuita en Render y configura `DATABASE_URL` con su URL interna. Agrega las variables `BOOTSTRAP_ADMIN_PASSWORD`, `BOOTSTRAP_SUPERVISOR_PASSWORD` y `BOOTSTRAP_OPERARIO_PASSWORD`, cada una con una contraseña de prueba distinta. La variable `SECRET_KEY` también debe tener un valor secreto propio. El servicio rechazará SQLite en producción para evitar que el historial vuelva a guardarse en almacenamiento temporal.
 
-El plan gratuito puede suspender el servicio cuando no se usa, y su disco local no es persistente. La base SQLite usa almacenamiento temporal en Render, así que puede borrarse al reiniciar, suspender o volver a desplegar la aplicación. Los PDFs y las fotos también pueden perderse. Esta configuración sirve solo para comprobar el funcionamiento; no la uses con datos reales. Para producción se necesita una base de datos y almacenamiento persistentes, que pueden tener costo.
+La base PostgreSQL gratuita conserva el historial ante reinicios y despliegues, pero Render la elimina al vencer su período gratuito (actualmente 30 días). Antes de que venza, exporta los datos o migra a un plan persistente. El servicio web puede suspenderse cuando no se usa y su disco local no es persistente: los PDFs y las fotos pueden perderse aunque el historial siga guardado. Esta configuración sirve solo para pruebas; no la uses con datos reales.
 
 ## 📝 Uso
 
