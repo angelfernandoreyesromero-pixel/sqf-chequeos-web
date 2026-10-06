@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: sqf-chequeos-prueba
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: cd backend && python init_db.py && gunicorn --bind 0.0.0.0:$PORT app:app
+    autoDeploy: true
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: BOOTSTRAP_ADMIN_PASSWORD
+        generateValue: true
+      - key: BOOTSTRAP_SUPERVISOR_PASSWORD
+        generateValue: true
+      - key: BOOTSTRAP_OPERARIO_PASSWORD
+        generateValue: true

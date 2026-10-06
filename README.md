@@ -110,6 +110,17 @@ python app.py
 
 La aplicación estará disponible en: **http://localhost:5000**
 
+## ☁️ Prueba de despliegue en Render
+
+El archivo `render.yaml` configura una prueba con el servicio web gratuito y SQLite, sin crear una base de datos de pago:
+
+1. Sube el proyecto a un repositorio de GitHub.
+2. En Render, crea un **Blueprint** y selecciona ese repositorio. Render leerá `render.yaml`; revisa los recursos y costos que muestra antes de confirmar.
+3. Cuando termine el despliegue, consulta los registros y las variables generadas en el panel del servicio. El usuario inicial administrador es `admin`; su contraseña está en `BOOTSTRAP_ADMIN_PASSWORD`.
+4. Abre la URL que Render asignó al servicio e inicia sesión. Usa únicamente datos de prueba.
+
+El plan gratuito puede suspender el servicio cuando no se usa, y su disco local no es persistente. La base SQLite, los PDFs y las fotos pueden borrarse al reiniciar, suspender o volver a desplegar la aplicación. Esta configuración sirve solo para comprobar el funcionamiento; no la uses con datos reales. Para producción se necesita una base de datos y almacenamiento persistentes, que pueden tener costo.
+
 ## 📝 Uso
 
 1. **Login:** Accede con tus credenciales
