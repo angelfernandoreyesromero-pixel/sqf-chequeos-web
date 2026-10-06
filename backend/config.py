@@ -8,7 +8,9 @@ class Config:
     SECRET_KEY = os.getenv('SECRET_KEY') or 'dev-only-change-this-key'
     _database_url = os.getenv('DATABASE_URL', 'sqlite:///sqf_chequeos.db')
     if _database_url == 'sqlite:///sqf_chequeos.db':
-        _database_url = f"sqlite:///{os.path.join(os.path.dirname(__file__), 'instance', 'sqf_chequeos.db')}"
+        _database_path = os.path.join(os.path.dirname(__file__), 'instance', 'sqf_chequeos.db')
+        os.makedirs(os.path.dirname(_database_path), exist_ok=True)
+        _database_url = f"sqlite:///{_database_path}"
     SQLALCHEMY_DATABASE_URI = _database_url
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SESSION_COOKIE_SECURE = True
