@@ -13,7 +13,9 @@ class Config:
     if _is_production and _database_url.startswith('sqlite:'):
         raise RuntimeError('SQLite no es persistente en Render; configura DATABASE_URL con PostgreSQL.')
     if _database_url and _database_url.startswith('postgres://'):
-        _database_url = _database_url.replace('postgres://', 'postgresql://', 1)
+        _database_url = _database_url.replace('postgres://', 'postgresql+psycopg2://', 1)
+    elif _database_url and _database_url.startswith('postgresql://'):
+        _database_url = _database_url.replace('postgresql://', 'postgresql+psycopg2://', 1)
     if not _database_url:
         _database_url = 'sqlite:///sqf_chequeos.db'
     if _database_url == 'sqlite:///sqf_chequeos.db':
