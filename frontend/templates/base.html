@@ -18,6 +18,7 @@
         <div>
             <span>Bienvenido, {{ current_user.nombre_completo }}</span>
             <a href="{{ url_for('home') }}">Inicio</a>
+            <a href="{{ url_for('ruta_ventas') }}">Ruta de Ventas</a>
             <a href="{{ url_for('historial') }}">Historial</a>
             {% if current_user.rol == 'admin' %}<a href="{{ url_for('usuarios') }}">Usuarios</a>{% endif %}
             <a href="{{ url_for('logout') }}">Cerrar Sesión</a>

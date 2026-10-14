@@ -23,6 +23,7 @@ import pdf_generator
 app = Flask(__name__, 
             template_folder='../frontend/templates',
             static_folder='../frontend/static')
+RUTA_VENTAS_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'ruta-ventas'))
 
 CATALOGOS_FORMULARIOS = {
     'grid': CATALOGO,
@@ -174,6 +175,14 @@ def logout():
 def home():
     """Página principal después de login"""
     return render_template('home.html', modulos=sorted(modulos_usuario(current_user)))
+
+
+@app.route('/ruta-ventas/', defaults={'filename': 'index.html'})
+@app.route('/ruta-ventas/<path:filename>')
+@login_required
+def ruta_ventas(filename):
+    """Servir la aplicación AZ Ruta únicamente a usuarios autenticados."""
+    return send_from_directory(RUTA_VENTAS_DIR, filename)
 
 
 @app.route('/usuarios', methods=['GET', 'POST'])
@@ -970,4 +979,5 @@ if __name__ == '__main__':
     app.run(
         debug=app.config['DEBUG'],
         host=os.getenv('APP_HOST', '0.0.0.0'),
-        port=int(os.getenv('PORT', '5000')
+        port=int(os.getenv('PORT', '5000'))
+    )

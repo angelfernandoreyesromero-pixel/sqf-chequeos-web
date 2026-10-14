@@ -12,6 +12,7 @@ Aplicación web para gestión centralizada de chequeos SQF (Sistema de Calidad F
 - ✅ Acceso remoto desde cualquier navegador
 - ✅ Base de datos centralizada
 - ✅ Auditoría de cambios (quién, qué, cuándo)
+- ✅ Acceso integrado al prototipo de AZ Ruta de Ventas
 
 ## 📋 Tipos de Formularios
 
