@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}{{ formato.codigo }} · {{ formato.titulo }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <a href="{{ url_for('home') }}" class="formato-volver">← Inicio</a>
+    <h2 class="formato-titulo">{{ formato.codigo }} · {{ formato.titulo }}</h2>
+    <p>Al guardar, las respuestas se colocarán sobre el diseño original del formato.</p>
+
+    {% if error %}
+    <div class="alert alert-danger" style="display: block; margin-top: 1rem;">{{ error }}</div>
+    {% endif %}
+
+    <form method="POST" class="formulario-personalizado">
+        {% for campo in campos %}
+        <div class="form-group">
+            <label for="{{ campo.id }}">{{ campo.label }}{% if campo.required %} *{% endif %}</label>
+            {% if campo.type == 'checkbox' %}
+            <label class="confirmacion-formato">
+                <input id="{{ campo.id }}" type="checkbox" name="{{ campo.id }}" value="1" {% if campo.required %}required{% endif %}>
+                <span>{{ campo.label }}</span>
+            </label>
+            {% elif campo.type == 'textarea' %}
+            <textarea id="{{ campo.id }}" name="{{ campo.id }}" maxlength="2000" {% if campo.required %}required{% endif %}></textarea>
+            {% elif campo.type == 'select' %}
+            <select id="{{ campo.id }}" name="{{ campo.id }}" {% if campo.required %}required{% endif %}>
+                <option value="">Selecciona una opción</option>
+                {% for opcion in campo.options %}
+                <option value="{{ opcion }}">{{ opcion }}</option>
+                {% endfor %}
+            </select>
+            {% else %}
+            <input id="{{ campo.id }}" name="{{ campo.id }}" type="{{ campo.type if campo.type in ['number', 'date'] else 'text' }}" maxlength="2000" {% if campo.required %}required{% endif %}>
+            {% endif %}
+        </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary">Guardar chequeo</button>
+    </form>
+</div>
+{% endblock %}

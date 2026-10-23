@@ -88,6 +88,193 @@ body {
     margin-bottom: 1.5rem;
 }
 
+.formato-titulo {
+    margin: 1rem 0 0.5rem;
+}
+
+.formato-subtitulo {
+    margin: 2rem 0 1rem;
+}
+
+.formato-volver {
+    color: var(--color-primario);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.formato-carga,
+.formato-lista,
+.formulario-personalizado {
+    margin-top: 1.25rem;
+}
+
+.formato-fila {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.formato-fila p,
+.ayuda-formato {
+    margin-top: 0.3rem;
+    color: #5B6B67;
+}
+
+.asistente-formato {
+    border-left: 5px solid var(--color-ambar);
+}
+
+.asistente-acciones,
+.acciones-formato {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1rem;
+}
+
+#sugerenciasFormato {
+    margin-top: 1rem;
+}
+
+.personas-formato-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 1.25rem;
+    margin-top: 1rem;
+}
+
+.personas-formato-lista {
+    max-height: 14rem;
+    overflow-y: auto;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--color-borde);
+    border-radius: 6px;
+    background: #fff;
+}
+
+.editor-pdf-controles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    align-items: end;
+    gap: 0.75rem;
+    margin: 1rem 0;
+}
+
+.editor-pdf-controles label {
+    margin-bottom: -0.5rem;
+}
+
+.editor-pdf-pagina {
+    overflow: auto;
+    max-height: 75vh;
+    padding: 0.75rem;
+    border: 1px solid var(--color-borde);
+    background: #e9edf4;
+}
+
+.editor-pdf-area {
+    position: relative;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto;
+}
+
+.editor-pdf-area img {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: auto;
+}
+
+.editor-pdf-agregando {
+    cursor: crosshair;
+}
+
+.campo-marcador {
+    position: absolute;
+    z-index: 1;
+    overflow: hidden;
+    min-width: 12px;
+    min-height: 12px;
+    padding: 0 2px;
+    border: 2px solid #E4632B;
+    border-radius: 3px;
+    background: rgba(255, 236, 207, 0.55);
+    color: #142D57;
+    font-size: clamp(8px, 1vw, 12px);
+    line-height: 1.2;
+    text-align: left;
+    touch-action: none;
+    cursor: move;
+}
+
+.campo-marcador-fijo {
+    cursor: default;
+    border-color: var(--color-primario);
+    background: rgba(210, 225, 255, 0.55);
+}
+
+.lista-campos-pdf {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+}
+
+.campo-configuracion {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    border: 1px solid var(--color-borde);
+    border-radius: 6px;
+    background: #fff;
+}
+
+.campo-configuracion label {
+    margin: 0;
+}
+
+.campo-configuracion-titulo {
+    display: flex;
+    grid-column: 1 / -1;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.campo-configuracion input,
+.campo-configuracion select {
+    margin-top: 0.2rem;
+    padding: 0.45rem;
+}
+
+.campo-configuracion .campo-requerido {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    grid-column: 1 / -1;
+}
+
+.campo-configuracion .campo-requerido input {
+    width: auto;
+    margin: 0;
+}
+
+.confirmacion-formato {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    margin-top: 1rem;
+}
+
+.confirmacion-formato input {
+    flex: 0 0 auto;
+    width: auto;
+    margin-top: 0.35rem;
+}
+
 .permisos-r-lista {
     max-height: 12rem;
     overflow-y: auto;
@@ -322,5 +509,10 @@ canvas {
     
     .navbar a {
         margin: 0.5rem 0;
+    }
+
+    .formato-fila {
+        align-items: flex-start;
+        flex-direction: column;
     }
 }

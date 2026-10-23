@@ -1,0 +1,352 @@
+{% extends "base.html" %}
+
+{% block title %}Configurar {{ formato.codigo }} - SQF Chequeos{% endblock %}
+
+{% block content %}
+<div class="container">
+    <a href="{{ url_for('formatos_personalizados') }}" class="formato-volver">← Formatos R</a>
+    <h2 class="formato-titulo">{{ formato.codigo }} · {{ formato.titulo }}</h2>
+
+    {% if formato.activo %}
+    <section class="card">
+        <h3>Formato publicado</h3>
+        <p>Este R ya está disponible en el módulo {{ formato.modulo }}. Para preservar los registros existentes, su configuración no se modifica.</p>
+    </section>
+    {% else %}
+    <p>Completa la revisión antes de publicar. Los cambios del asistente son sugerencias: tú decides cuáles aceptar.</p>
+    {% if error %}
+    <div class="alert alert-danger" style="display: block; margin-top: 1rem;">{{ error }}</div>
+    {% endif %}
+
+    <form id="revisionFormato" method="POST">
+        <input id="camposJson" type="hidden" name="campos_json">
+
+        <section class="card">
+            <h3>1. Datos del nuevo R</h3>
+            <div class="form-group">
+                <label for="titulo">Nombre del chequeo</label>
+                <input id="titulo" type="text" name="titulo" maxlength="120" value="{{ titulo_configuracion }}" required>
+            </div>
+            <div class="form-group">
+                <label for="modulo">Módulo al que irá</label>
+                <select id="modulo" name="modulo" required>
+                    <option value="">Selecciona un módulo</option>
+                    {% for modulo in modulos %}
+                    <option value="{{ modulo }}" {% if modulo_seleccionado == modulo %}selected{% endif %}>{{ modulo }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <p><strong>Archivo original:</strong> {{ formato.nombre_archivo }}</p>
+        </section>
+
+        <section class="card asistente-formato">
+            <h3>Asistente guiado de configuración</h3>
+            <p>Este asistente trabaja dentro de SQF Chequeos: no envía el PDF a una IA externa ni publica cambios por su cuenta.</p>
+            <div class="asistente-acciones">
+                <button type="button" class="btn btn-secondary" id="sugerirRoles">Buscar posibles campos de responsable y supervisor</button>
+                <button type="button" class="btn btn-secondary" id="sugerirObservaciones">Preparar campo de observaciones</button>
+            </div>
+            <div id="sugerenciasFormato" aria-live="polite"></div>
+        </section>
+
+        <section class="card">
+            <h3>2. Personas autorizadas para el formato</h3>
+            <p>Selecciona quién puede aparecer como responsable y supervisor cuando se diligencie este chequeo.</p>
+            <div class="personas-formato-grid">
+                <div>
+                    <h4>Responsables</h4>
+                    <div class="personas-formato-lista">
+                        {% for persona in personas %}
+                        <label class="permiso-r-opcion">
+                            <input type="checkbox" name="responsables" value="{{ persona }}" {% if persona in responsables %}checked{% endif %}>
+                            <span>{{ persona }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div>
+                    <h4>Supervisores</h4>
+                    <div class="personas-formato-lista">
+                        {% for persona in personas %}
+                        <label class="permiso-r-opcion">
+                            <input type="checkbox" name="supervisores" value="{{ persona }}" {% if persona in supervisores %}checked{% endif %}>
+                            <span>{{ persona }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            <p class="ayuda-formato">Los nombres provienen de las asignaciones de personal ya usadas en SQF Chequeos.</p>
+        </section>
+
+        <section class="card">
+            <h3>3. Revisa y configura el formulario interactivo</h3>
+            <p>Los campos detectados se pueden corregir. Para PDF escaneados, agrega campos y ubícalos en la página. Arrastra cada marcador para ajustar su posición y tamaño.</p>
+            <div class="editor-pdf-controles">
+                <label for="paginaPdf">Página</label>
+                <select id="paginaPdf">
+                    {% for pagina in range(paginas) %}
+                    <option value="{{ pagina }}">Página {{ pagina + 1 }}</option>
+                    {% endfor %}
+                </select>
+                <label for="nuevoCampo">Etiqueta del campo</label>
+                <input id="nuevoCampo" type="text" maxlength="120" placeholder="Ej. Observaciones">
+                <label for="nuevoTipo">Tipo</label>
+                <select id="nuevoTipo">
+                    <option value="text">Texto</option>
+                    <option value="textarea">Texto largo</option>
+                    <option value="number">Número</option>
+                    <option value="date">Fecha</option>
+                    <option value="checkbox">Casilla</option>
+                </select>
+                <button type="button" class="btn btn-secondary" id="agregarCampo">Agregar campo y ubicar</button>
+            </div>
+            <div class="editor-pdf-pagina">
+                <div id="areaPdf" class="editor-pdf-area">
+                    <img id="paginaImagen" alt="Vista previa de la página original">
+                </div>
+            </div>
+            <div id="listaCampos" class="lista-campos-pdf"></div>
+        </section>
+
+        <section class="card">
+            <h3>4. Confirmación de publicación</h3>
+            <label class="confirmacion-formato">
+                <input id="confirmarFormato" type="checkbox" name="confirmar_formato" value="1">
+                <span>Revisé el módulo, las personas, los campos interactivos y su ubicación sobre el PDF original. Estoy de acuerdo con publicar este formato.</span>
+            </label>
+            <div class="acciones-formato">
+                <button type="submit" name="publicar" value="0" class="btn btn-secondary">Guardar borrador</button>
+                <button type="submit" name="publicar" value="1" class="btn btn-primary">Publicar {{ formato.codigo }}</button>
+            </div>
+        </section>
+    </form>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+{% if not formato.activo %}
+<script>
+(() => {
+    const fields = {{ campos|tojson }};
+    const pageSelect = document.getElementById('paginaPdf');
+    const image = document.getElementById('paginaImagen');
+    const area = document.getElementById('areaPdf');
+    const list = document.getElementById('listaCampos');
+    const suggestions = document.getElementById('sugerenciasFormato');
+    const previewBase = {{ url_for('vista_previa_formato_personalizado', formato_id=formato.id, pagina=0)|tojson }};
+    const previewUrl = previewBase.replace(/0$/, '');
+    let addingField = false;
+    let suggested = [];
+
+    function updatePreview() {
+        image.src = previewUrl + pageSelect.value;
+        renderFields();
+    }
+
+    function renderFields() {
+        area.querySelectorAll('.campo-marcador').forEach((marker) => marker.remove());
+        fields.forEach((field, index) => {
+            if (Number(field.page) !== Number(pageSelect.value)) return;
+            const marker = document.createElement('button');
+            marker.type = 'button';
+            marker.className = 'campo-marcador';
+            marker.dataset.fieldIndex = index;
+            marker.textContent = field.label || 'Campo';
+            marker.title = field.acro_name
+                ? 'Campo interactivo del PDF original'
+                : 'Arrastra para ubicar ' + (field.label || 'el campo');
+            if (field.acro_name) marker.classList.add('campo-marcador-fijo');
+            marker.style.left = (field.x * 100) + '%';
+            marker.style.top = (field.y * 100) + '%';
+            marker.style.width = (field.width * 100) + '%';
+            marker.style.height = (field.height * 100) + '%';
+            if (!field.acro_name) marker.addEventListener('pointerdown', (event) => startDrag(event, index));
+            area.appendChild(marker);
+        });
+        list.replaceChildren();
+        fields.forEach((field, index) => {
+            const row = document.createElement('div');
+            row.className = 'campo-configuracion';
+            row.innerHTML = `
+                <div class="campo-configuracion-titulo"><strong>Campo ${index + 1}</strong><button type="button" class="btn btn-danger">Quitar</button></div>
+                <label>Etiqueta<input type="text" maxlength="120" required value="${escapeHtml(field.label || '')}" data-prop="label"></label>
+                <label>Tipo<select data-prop="type">
+                    <option value="text">Texto</option><option value="textarea">Texto largo</option>
+                    <option value="number">Número</option><option value="date">Fecha</option>
+                    <option value="checkbox">Casilla</option><option value="select">Lista de personal</option>
+                </select></label>
+                <label>Usar como<select data-prop="role">
+                    <option value="">Campo normal</option><option value="responsable">Responsable</option>
+                    <option value="supervisor">Supervisor</option>
+                </select></label>
+                <label>Ancho (%)<input type="number" min="1" max="100" step="1" value="${Math.round(field.width * 100)}" data-prop="width" ${field.acro_name ? 'disabled' : ''}></label>
+                <label>Alto (%)<input type="number" min="1" max="100" step="1" value="${Math.round(field.height * 100)}" data-prop="height" ${field.acro_name ? 'disabled' : ''}></label>
+                <label class="campo-requerido"><input type="checkbox" data-prop="required" ${field.required ? 'checked' : ''}> Obligatorio</label>`;
+            row.querySelector('.btn-danger').addEventListener('click', () => {
+                fields.splice(index, 1);
+                renderFields();
+            });
+            row.querySelectorAll('[data-prop]').forEach((input) => {
+                const prop = input.dataset.prop;
+                if (prop === 'type' || prop === 'role') input.value = field[prop] || '';
+                input.addEventListener('input', () => {
+                    if (prop === 'label') {
+                        field.label = input.value;
+                        const marker = area.querySelector('[data-field-index="' + index + '"]');
+                        if (marker) marker.textContent = field.label || 'Campo';
+                    }
+                });
+                input.addEventListener('change', () => updateField(field, prop, input, row, index));
+            });
+            list.appendChild(row);
+        });
+    }
+
+    function updateField(field, prop, input, row, index) {
+        if (prop === 'required') field.required = input.checked;
+        else if (prop === 'width' || prop === 'height') field[prop] = Math.max(0.01, Math.min(1, Number(input.value) / 100 || 0.01));
+        else field[prop] = input.value || null;
+        if (prop === 'role') {
+            if (field.role) field.type = 'select';
+            else if (field.type === 'select') field.type = 'text';
+            row.querySelector('[data-prop="type"]').value = field.type;
+        }
+        field.x = Math.min(field.x, 1 - field.width);
+        field.y = Math.min(field.y, 1 - field.height);
+        const marker = area.querySelector('[data-field-index="' + index + '"]');
+        if (marker) {
+            marker.style.width = (field.width * 100) + '%';
+            marker.style.height = (field.height * 100) + '%';
+        }
+    }
+
+    function startDrag(event, index) {
+        event.preventDefault();
+        event.stopPropagation();
+        const field = fields[index];
+        const bounds = area.getBoundingClientRect();
+        const startX = event.clientX;
+        const startY = event.clientY;
+        const originX = field.x;
+        const originY = field.y;
+        const move = (moveEvent) => {
+            field.x = Math.max(0, Math.min(1 - field.width, originX + (moveEvent.clientX - startX) / bounds.width));
+            field.y = Math.max(0, Math.min(1 - field.height, originY + (moveEvent.clientY - startY) / bounds.height));
+            renderFields();
+        };
+        const stop = () => {
+            window.removeEventListener('pointermove', move);
+            window.removeEventListener('pointerup', stop);
+        };
+        window.addEventListener('pointermove', move);
+        window.addEventListener('pointerup', stop);
+    }
+
+    function escapeHtml(value) {
+        return value.replace(/[&<>"']/g, (character) => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[character]);
+    }
+
+    document.getElementById('agregarCampo').addEventListener('click', () => {
+        if (!document.getElementById('nuevoCampo').value.trim()) {
+            document.getElementById('nuevoCampo').focus();
+            return;
+        }
+        addingField = true;
+        document.getElementById('agregarCampo').textContent = 'Haz clic sobre el PDF para ubicar el campo…';
+        area.classList.add('editor-pdf-agregando');
+    });
+
+    area.addEventListener('click', (event) => {
+        if (!addingField || event.target !== image) return;
+        const bounds = image.getBoundingClientRect();
+        const width = document.getElementById('nuevoTipo').value === 'checkbox' ? 0.025 : 0.22;
+        const height = document.getElementById('nuevoTipo').value === 'checkbox' ? 0.025 : 0.035;
+        fields.push({
+            id: 'nuevo_' + Date.now(),
+            label: document.getElementById('nuevoCampo').value.trim(),
+            type: document.getElementById('nuevoTipo').value,
+            required: false,
+            page: Number(pageSelect.value),
+            x: Math.max(0, Math.min(1 - width, (event.clientX - bounds.left) / bounds.width)),
+            y: Math.max(0, Math.min(1 - height, (event.clientY - bounds.top) / bounds.height)),
+            width,
+            height,
+            acro_name: null,
+            role: null,
+            options: []
+        });
+        addingField = false;
+        area.classList.remove('editor-pdf-agregando');
+        document.getElementById('agregarCampo').textContent = 'Agregar campo y ubicar';
+        renderFields();
+    });
+
+    document.getElementById('sugerirRoles').addEventListener('click', () => {
+        suggested = fields.map((field, index) => {
+            const label = (field.label || '').toLowerCase();
+            const role = /responsable|encargado/.test(label) ? 'responsable'
+                : /supervisor|verificador/.test(label) ? 'supervisor' : '';
+            return role && !field.role ? { index, role, label: field.label } : null;
+        }).filter(Boolean);
+        suggestions.replaceChildren();
+        if (!suggested.length) {
+            suggestions.textContent = 'No encontré etiquetas claras. Puedes asignar el rol manualmente en cada campo.';
+            return;
+        }
+        const text = document.createElement('p');
+        text.textContent = 'Sugerencias encontradas. Revísalas y aprueba cada una antes de aplicarla:';
+        suggestions.appendChild(text);
+        suggested.forEach((item) => {
+            const label = document.createElement('label');
+            label.className = 'permiso-r-opcion';
+            label.innerHTML = `<input type="checkbox" checked><span>${escapeHtml(item.label)} → ${item.role}</span>`;
+            label.dataset.index = item.index;
+            label.dataset.role = item.role;
+            suggestions.appendChild(label);
+        });
+        const approve = document.createElement('button');
+        approve.type = 'button';
+        approve.className = 'btn btn-secondary';
+        approve.textContent = 'Aprobar sugerencias seleccionadas';
+        approve.addEventListener('click', () => {
+            suggestions.querySelectorAll('label input:checked').forEach((check) => {
+                const row = check.closest('label');
+                const field = fields[Number(row.dataset.index)];
+                field.role = row.dataset.role;
+                field.type = 'select';
+            });
+            suggestions.textContent = 'Sugerencias aprobadas. Revisa las personas y los campos antes de publicar.';
+            renderFields();
+        });
+        suggestions.appendChild(approve);
+    });
+
+    document.getElementById('sugerirObservaciones').addEventListener('click', () => {
+        document.getElementById('nuevoCampo').value = 'Observaciones';
+        document.getElementById('nuevoTipo').value = 'textarea';
+        document.getElementById('agregarCampo').click();
+        suggestions.textContent = 'Propuesta preparada. Haz clic en el área correspondiente del PDF para ubicar Observaciones.';
+    });
+
+    document.getElementById('revisionFormato').addEventListener('submit', (event) => {
+        document.getElementById('camposJson').value = JSON.stringify(fields);
+        if (event.submitter && event.submitter.value === '1') {
+            if (!document.getElementById('confirmarFormato').checked
+                || !window.confirm('¿Confirmas que revisaste y deseas publicar este R?')) {
+                event.preventDefault();
+            }
+        }
+    });
+
+    pageSelect.addEventListener('change', updatePreview);
+    updatePreview();
+    renderFields();
+})();
+</script>
+{% endif %}
+{% endblock %}

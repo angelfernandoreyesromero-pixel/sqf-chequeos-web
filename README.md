@@ -12,7 +12,7 @@ Aplicación web para gestión centralizada de chequeos SQF (Sistema de Calidad F
 - ✅ Acceso remoto desde cualquier navegador
 - ✅ Base de datos centralizada
 - ✅ Auditoría de cambios (quién, qué, cuándo)
-- ✅ Acceso integrado al prototipo de AZ Ruta de Ventas
+- ✅ Carga y configuración de formatos PDF personalizados como nuevos registros R
 
 ## 📋 Tipos de Formularios
 
@@ -21,6 +21,9 @@ Aplicación web para gestión centralizada de chequeos SQF (Sistema de Calidad F
 3. **Tabla** - Productos con múltiples filas de datos
 4. **Personal** - BPM por persona (aspectos de higiene)
 5. **Secciones** - Inspección preoperativa (checklist largo agrupado)
+6. **Formatos R personalizados** - Un administrador puede cargar un PDF original, revisar los campos detectados o ubicarlos manualmente, asignar módulo y personal, y publicar el chequeo después de confirmar su configuración.
+
+Los formatos personalizados conservan el PDF original. La app puede completar los campos interactivos existentes y agregar las respuestas configuradas sobre el PDF. La carga está limitada a PDF de hasta 15 MB y 30 páginas. El asistente de configuración ofrece sugerencias locales; no envía los documentos a servicios externos.
 
 ## 🛠️ Tecnologías
 

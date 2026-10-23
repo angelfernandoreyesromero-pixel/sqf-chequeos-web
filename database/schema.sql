@@ -25,6 +25,21 @@ CREATE TABLE formularios (
     fecha_modificacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE formatos_personalizados (
+    id SERIAL PRIMARY KEY,
+    codigo VARCHAR(20) UNIQUE NOT NULL,
+    titulo VARCHAR(120) NOT NULL,
+    modulo VARCHAR(20),
+    archivo_pdf BYTEA NOT NULL,
+    nombre_archivo VARCHAR(255) NOT NULL,
+    campos_json TEXT NOT NULL DEFAULT '[]',
+    responsables_json TEXT NOT NULL DEFAULT '[]',
+    supervisores_json TEXT NOT NULL DEFAULT '[]',
+    activo BOOLEAN NOT NULL DEFAULT FALSE,
+    creado_por_id INTEGER NOT NULL REFERENCES usuarios(id),
+    fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE auditorias (
     id SERIAL PRIMARY KEY,
     usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,

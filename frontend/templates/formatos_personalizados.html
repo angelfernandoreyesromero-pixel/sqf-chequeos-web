@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Formatos R - SQF Chequeos{% endblock %}
+
+{% block content %}
+<div class="container">
+    <a href="{{ url_for('home') }}" class="formato-volver">← Volver</a>
+    <h2 class="formato-titulo">Formatos R personalizados</h2>
+    <p>Carga el PDF original. Antes de publicarlo podrás revisar y ubicar sus campos sobre el documento.</p>
+
+    {% if error %}
+    <div class="alert alert-danger" style="display: block; margin-top: 1rem;">{{ error }}</div>
+    {% endif %}
+
+    <section class="card">
+        <h3>Cargar un formato nuevo</h3>
+        <form method="POST" enctype="multipart/form-data" class="formato-carga">
+            <div class="form-group">
+                <label for="titulo">Nombre del chequeo</label>
+                <input id="titulo" type="text" name="titulo" maxlength="120" required>
+            </div>
+            <div class="form-group">
+                <label for="archivo_pdf">Archivo PDF (máximo 15 MB, hasta 30 páginas)</label>
+                <input id="archivo_pdf" type="file" name="archivo_pdf" accept="application/pdf,.pdf" required>
+            </div>
+            <button type="submit" class="btn btn-primary">Cargar y configurar</button>
+        </form>
+    </section>
+
+    <h3 class="formato-subtitulo">Formatos cargados</h3>
+    {% if formatos %}
+    <div class="formato-lista">
+        {% for formato in formatos %}
+        <article class="card formato-fila">
+            <div>
+                <strong>{{ formato.codigo }} · {{ formato.titulo }}</strong>
+                <p>{{ formato.modulo or 'Módulo pendiente' }} · {{ 'Publicado' if formato.activo else 'Pendiente de revisión' }}</p>
+            </div>
+            <a class="btn btn-primary" href="{{ url_for('revisar_formato_personalizado', formato_id=formato.id) }}">
+                {{ 'Ver formato' if formato.activo else 'Continuar revisión' }}
+            </a>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p>Aún no has cargado formatos personalizados.</p>
+    {% endif %}
+</div>
+{% endblock %}

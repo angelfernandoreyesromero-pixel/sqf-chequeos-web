@@ -11,7 +11,7 @@
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; margin-top: 1.5rem;">
         {% for tipo, catalogo in formularios.items() %}
             {% for codigo, entry in catalogo.items() %}
-            <a href="{{ url_for('formulario', tipo=tipo, codigo=codigo) }}" style="text-decoration: none;">
+            <a href="{{ url_for('formulario_personalizado', codigo=codigo) if tipo == 'personalizado' else url_for('formulario', tipo=tipo, codigo=codigo) }}" style="text-decoration: none;">
                 <div class="card" style="cursor: pointer; transition: transform 0.2s;">
                     <h4 style="color: #6B4E71; margin-bottom: 0.5rem;">{{ codigo }}</h4>
                     <h3>{{ entry.titulo_linea1 }}</h3>
@@ -20,7 +20,7 @@
                     {% endif %}
                     <small style="color: #999;">{{ entry.edicion }} - {{ entry.fecha_edicion }}</small>
                     <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #ddd; color: #E4632B; font-weight: 600;">
-                        {% if tipo == 'grid' %}📋 Checklist{% elif tipo == 'medicion' %}📊 Mediciones{% elif tipo == 'tabla' %}📈 Tabla{% elif tipo == 'personal' %}👥 Personal{% else %}✓ Secciones{% endif %}
+                        {% if tipo == 'grid' %}📋 Checklist{% elif tipo == 'medicion' %}📊 Mediciones{% elif tipo == 'tabla' %}📈 Tabla{% elif tipo == 'personal' %}👥 Personal{% elif tipo == 'personalizado' %}📄 PDF personalizado{% else %}✓ Secciones{% endif %}
                     </div>
                 </div>
             </a>

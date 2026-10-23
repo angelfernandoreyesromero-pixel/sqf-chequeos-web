@@ -6,24 +6,31 @@ import os
 import json
 import io
 import zipfile
+import uuid
+import math
+import hmac
+import secrets
 from datetime import datetime
 from functools import wraps
 from flask import Flask, render_template, request, jsonify, redirect, url_for, session, send_from_directory, send_file, abort
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import extract, inspect, text
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import load_only
 from werkzeug.security import generate_password_hash
+from werkzeug.utils import secure_filename
 from config import config
-from models import db, Usuario, Formulario, Auditoria
-from catalogs import MODULOS, MESES_ES, CATALOGO, CATALOGO_MEDICION, CATALOGO_TABLA, CATALOGO_PERSONAL, CATALOGO_SECCIONES, CATALOGO_DIARIO, ASIGNACION_PERSONAL
+from models import db, Usuario, Formulario, FormatoPersonalizado, Auditoria
+from catalogs import MODULOS, MESES_ES, CATALOGO, CATALOGO_MEDICION, CATALOGO_TABLA, CATALOGO_PERSONAL, CATALOGO_SECCIONES, CATALOGO_DIARIO, ASIGNACION_PERSONAL, SUPERVISOES_LIMPIEZA
 from time_utils import ahora_guatemala
+import custom_formats
 import pdf_generator
 
 # Inicializar Flask
 app = Flask(__name__, 
             template_folder='../frontend/templates',
             static_folder='../frontend/static')
-RUTA_VENTAS_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'ruta-ventas'))
 
 CATALOGOS_FORMULARIOS = {
     'grid': CATALOGO,
@@ -44,6 +51,7 @@ env = os.getenv('FLASK_ENV', 'development')
 app.config.from_object(config[env])
 if env == 'production' and not os.getenv('SECRET_KEY'):
     raise RuntimeError('SECRET_KEY debe definirse en producción.')
+app.config['DATABASE_INITIALIZED'] = False
 
 # Inicializar extensiones
 db.init_app(app)
@@ -61,7 +69,14 @@ def load_user(user_id):
 
 @app.before_request
 def antes_request():
-    """Registrar IP en sesión para auditoría"""
+    """Initialize the database before serving requests and register client IP."""
+    if not app.config['DATABASE_INITIALIZED']:
+        with app.app_context():
+            db.create_all()
+            migrar_esquema()
+            crear_usuarios_prueba()
+        app.config['DATABASE_INITIALIZED'] = True
+
     if 'ip_address' not in session:
         session['ip_address'] = request.remote_addr
 
@@ -98,8 +113,9 @@ def modulos_usuario(usuario):
     if usuario.rol == 'admin':
         return set(MODULOS)
     modulos = {modulo.strip().upper() for modulo in (usuario.modulo or '').split(',') if modulo.strip()}
+    disponibles = formularios_disponibles()
     for codigo in formularios_usuario(usuario):
-        entry = FORMULARIOS_POR_CODIGO[codigo][1]
+        entry = disponibles[codigo][1]
         if entry.get('modulo'):
             modulos.add(entry['modulo'])
     return modulos
@@ -107,27 +123,64 @@ def modulos_usuario(usuario):
 
 def formularios_usuario(usuario):
     """Devuelve los R permitidos; null conserva el acceso previo por módulo."""
-    codigos_validos = set(FORMULARIOS_POR_CODIGO)
+    disponibles = formularios_disponibles()
+    codigos_validos = set(disponibles)
     if usuario.rol == 'admin':
         return codigos_validos
     if usuario.formularios_permitidos is not None:
         return set(usuario.formularios_permitidos.split(',')) & codigos_validos
     modulos = {modulo.strip().upper() for modulo in (usuario.modulo or '').split(',') if modulo.strip()}
     return {
-        codigo for codigo, (_, entry) in FORMULARIOS_POR_CODIGO.items()
+        codigo for codigo, (_, entry) in disponibles.items()
         if entry.get('modulo') in modulos
     }
 
 
 def catalogos_por_modulo(modulo, usuario):
     permitidos = formularios_usuario(usuario)
-    return {
+    catalogos = {
         tipo: {
             codigo: entry for codigo, entry in catalogo.items()
             if entry.get('modulo') == modulo and codigo in permitidos
         }
         for tipo, catalogo in CATALOGOS_FORMULARIOS.items()
     }
+    catalogos['personalizado'] = {
+        codigo: entry
+        for codigo, (_, entry) in formularios_disponibles().items()
+        if entry.get('modulo') == modulo and codigo in permitidos and codigo not in FORMULARIOS_POR_CODIGO
+    }
+    return catalogos
+
+
+def formularios_disponibles():
+    """Combina los catálogos estáticos con los formatos personalizados publicados."""
+    disponibles = dict(FORMULARIOS_POR_CODIGO)
+    formatos = db.session.query(
+        FormatoPersonalizado.codigo,
+        FormatoPersonalizado.titulo,
+        FormatoPersonalizado.modulo,
+        FormatoPersonalizado.fecha_creacion,
+    ).filter_by(activo=True).all()
+    for codigo, titulo, modulo, fecha_creacion in formatos:
+        disponibles[codigo] = ('personalizado', {
+            'modulo': modulo,
+            'titulo_linea1': titulo,
+            'titulo_linea2': '',
+            'edicion': 'Formato personalizado',
+            'fecha_edicion': fecha_creacion.strftime('%d/%m/%Y') if fecha_creacion else '',
+        })
+    return disponibles
+
+
+def personas_para_formatos():
+    """Return existing responsible and supervisor names used by SQF catalogs."""
+    responsables = set()
+    supervisores = set(SUPERVISOES_LIMPIEZA)
+    for asignacion in ASIGNACION_PERSONAL.values():
+        responsables.update(asignacion.get('responsables', []))
+        supervisores.update(asignacion.get('supervisores', []))
+    return sorted(responsables | supervisores, key=str.casefold)
 
 # ============================================================================
 # RUTAS DE AUTENTICACIÓN
@@ -154,9 +207,103 @@ def login():
             registrar_auditoria('login', 'usuarios', usuario.id)
             return redirect(url_for('home'))
         else:
-            return render_template('login.html', error='Usuario o contraseña incorrectos')
+            return render_template(
+                'login.html',
+                error='Usuario o contraseña incorrectos',
+                configuracion_admin_disponible=puede_configurar_administrador(),
+            )
     
-    return render_template('login.html')
+    return render_template(
+        'login.html',
+        configuracion_admin_disponible=puede_configurar_administrador(),
+    )
+
+
+def puede_configurar_administrador():
+    """Allow first-admin setup only in development and only before any user exists."""
+    return app.debug and env != 'production' and not db.session.query(Usuario.id).first()
+
+
+@app.route('/configurar-administrador', methods=['GET', 'POST'])
+def configurar_administrador():
+    """Create the initial local administrator once, without hard-coded credentials."""
+    if not puede_configurar_administrador():
+        abort(404)
+
+    if request.method == 'GET':
+        session['admin_setup_token'] = secrets.token_urlsafe(32)
+        return render_template('configurar_administrador.html', token=session['admin_setup_token'])
+
+    token = request.form.get('token', '')
+    token_sesion = session.pop('admin_setup_token', '')
+    if not token or not token_sesion or not hmac.compare_digest(token, token_sesion):
+        abort(400, description='La sesión de configuración expiró. Vuelve a abrir esta página.')
+    if not puede_configurar_administrador():
+        abort(404)
+    session['admin_setup_token'] = secrets.token_urlsafe(32)
+
+    nombre = request.form.get('nombre_completo', '').strip()
+    username = request.form.get('username', '').strip()
+    email = request.form.get('email', '').strip().lower()
+    password = request.form.get('password', '')
+    password_confirmacion = request.form.get('password_confirmacion', '')
+
+    if not nombre or len(nombre) > 120:
+        return render_template(
+            'configurar_administrador.html',
+            token=session['admin_setup_token'],
+            error='Escribe tu nombre completo (máximo 120 caracteres).',
+        ), 400
+    if not username or len(username) > 80:
+        return render_template(
+            'configurar_administrador.html',
+            token=session['admin_setup_token'],
+            error='El nombre de usuario es obligatorio y debe tener máximo 80 caracteres.',
+        ), 400
+    if not email or len(email) > 120 or '@' not in email:
+        return render_template(
+            'configurar_administrador.html',
+            token=session['admin_setup_token'],
+            error='Escribe un correo electrónico válido.',
+        ), 400
+    if len(password) < 12:
+        return render_template(
+            'configurar_administrador.html',
+            token=session['admin_setup_token'],
+            error='La contraseña debe tener al menos 12 caracteres.',
+        ), 400
+    if password != password_confirmacion:
+        return render_template(
+            'configurar_administrador.html',
+            token=session['admin_setup_token'],
+            error='Las contraseñas no coinciden.',
+        ), 400
+
+    administrador = Usuario(
+        username=username,
+        email=email,
+        nombre_completo=nombre,
+        rol='admin',
+        modulo=','.join(MODULOS),
+        activo=True,
+    )
+    administrador.set_password(password)
+    db.session.add(administrador)
+    try:
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        app.logger.exception('No se pudo crear el administrador inicial local')
+        return render_template(
+            'configurar_administrador.html',
+            token=session['admin_setup_token'],
+            error='No se pudo crear la cuenta. Verifica que el usuario y el correo no estén repetidos.',
+        ), 400
+
+    session.pop('admin_setup_token', None)
+    login_user(administrador)
+    registrar_auditoria('crear_administrador_inicial', 'usuarios', administrador.id)
+    return redirect(url_for('home'))
 
 @app.route('/logout')
 @login_required
@@ -177,14 +324,6 @@ def home():
     return render_template('home.html', modulos=sorted(modulos_usuario(current_user)))
 
 
-@app.route('/ruta-ventas/', defaults={'filename': 'index.html'})
-@app.route('/ruta-ventas/<path:filename>')
-@login_required
-def ruta_ventas(filename):
-    """Servir la aplicación AZ Ruta únicamente a usuarios autenticados."""
-    return send_from_directory(RUTA_VENTAS_DIR, filename)
-
-
 @app.route('/usuarios', methods=['GET', 'POST'])
 @login_required
 def usuarios():
@@ -201,6 +340,7 @@ def usuarios():
         rol = request.form.get('rol', 'operario').strip().lower()
         modulos = [modulo.strip().upper() for modulo in request.form.getlist('modulos') if modulo.strip()]
         formularios_permitidos = list(dict.fromkeys(request.form.getlist('formularios_permitidos')))
+        disponibles = formularios_disponibles()
 
         if not nombre or not username or not email or not password:
             error = 'Completa todos los campos obligatorios.'
@@ -210,7 +350,7 @@ def usuarios():
             error = 'El rol seleccionado no es válido.'
         elif any(modulo not in MODULOS for modulo in modulos):
             error = 'El módulo seleccionado no es válido.'
-        elif any(codigo not in FORMULARIOS_POR_CODIGO for codigo in formularios_permitidos):
+        elif any(codigo not in disponibles for codigo in formularios_permitidos):
             error = 'El registro seleccionado no es válido.'
         elif not modulos and not formularios_permitidos:
             error = 'Selecciona al menos un módulo o un registro R.'
@@ -220,9 +360,9 @@ def usuarios():
             error = 'Ese correo ya está registrado.'
         else:
             modulos.extend(
-                FORMULARIOS_POR_CODIGO[codigo][1]['modulo']
+                disponibles[codigo][1]['modulo']
                 for codigo in formularios_permitidos
-                if FORMULARIOS_POR_CODIGO[codigo][1].get('modulo')
+                if disponibles[codigo][1].get('modulo')
             )
             nuevo_usuario = Usuario(
                 nombre_completo=nombre,
@@ -245,7 +385,7 @@ def usuarios():
         usuarios=lista_usuarios,
         error=error,
         modulos=MODULOS,
-        formularios_disponibles=FORMULARIOS_POR_CODIGO,
+        formularios_disponibles=formularios_disponibles(),
         registros_por_usuario={usuario.id: formularios_usuario(usuario) for usuario in lista_usuarios},
     )
 
@@ -273,7 +413,7 @@ def actualizar_formularios_usuario(usuario_id):
         return jsonify({'error': 'Solo un administrador puede gestionar usuarios'}), 403
     usuario = Usuario.query.get_or_404(usuario_id)
     formularios = list(dict.fromkeys(request.form.getlist('formularios_permitidos')))
-    if any(codigo not in FORMULARIOS_POR_CODIGO for codigo in formularios):
+    if any(codigo not in formularios_disponibles() for codigo in formularios):
         return jsonify({'error': 'El registro seleccionado no es válido'}), 400
     usuario.formularios_permitidos = ','.join(formularios)
     db.session.commit()
@@ -677,6 +817,120 @@ def formulario(tipo, codigo):
     
     return render_template(f'formularios/{tipo}.html', **contexto)
 
+
+@app.route('/formato/<codigo>', methods=['GET', 'POST'])
+@login_required
+def formulario_personalizado(codigo):
+    """Fill an administrator-published form while preserving its original PDF."""
+    formato = FormatoPersonalizado.query.filter_by(codigo=codigo, activo=True).first_or_404()
+    if codigo not in formularios_usuario(current_user):
+        abort(403)
+
+    campos = json.loads(formato.campos_json)
+    responsables_permitidos = set(json.loads(formato.responsables_json or '[]'))
+    supervisores_permitidos = set(json.loads(formato.supervisores_json or '[]'))
+    if request.method == 'POST':
+        valores = {}
+        for campo in campos:
+            valor = request.form.get(campo['id'], '')
+            if campo['type'] == 'checkbox':
+                valor = '1' if request.form.get(campo['id']) else ''
+            if campo.get('role'):
+                opciones = responsables_permitidos if campo['role'] == 'responsable' else supervisores_permitidos
+                if valor and valor not in opciones:
+                    abort(400, description=f'La selección para {campo["label"]} no es válida.')
+            if campo.get('required') and not valor:
+                return render_template(
+                    'formularios/personalizado.html',
+                    formato=formato,
+                    campos=campos,
+                    error=f'Completa el campo obligatorio: {campo["label"]}.',
+                ), 400
+            if len(valor) > custom_formats.MAX_FIELD_VALUE_LENGTH:
+                return render_template(
+                    'formularios/personalizado.html',
+                    formato=formato,
+                    campos=campos,
+                    error=f'El campo {campo["label"]} supera el máximo de caracteres.',
+                ), 400
+            if campo['type'] == 'number' and valor:
+                try:
+                    if not math.isfinite(float(valor)):
+                        raise ValueError
+                except ValueError:
+                    return render_template(
+                        'formularios/personalizado.html',
+                        formato=formato,
+                        campos=campos,
+                        error=f'El campo {campo["label"]} debe contener un número válido.',
+                    ), 400
+            if campo['type'] == 'date' and valor:
+                try:
+                    datetime.strptime(valor, '%Y-%m-%d')
+                except ValueError:
+                    return render_template(
+                        'formularios/personalizado.html',
+                        formato=formato,
+                        campos=campos,
+                        error=f'El campo {campo["label"]} debe contener una fecha válida.',
+                    ), 400
+            valores[campo['id']] = valor
+
+        ruta_pdf = None
+        try:
+            pdf = custom_formats.fill_pdf(formato.archivo_pdf, campos, valores)
+            datos = {
+                'fecha': ahora_guatemala().strftime('%d/%m/%Y %H:%M:%S'),
+                'formato_titulo': formato.titulo,
+                'valores': valores,
+            }
+            nombre_pdf = f'{formato.codigo}_{uuid.uuid4().hex}.pdf'
+            ruta_pdf = os.path.join(app.root_path, 'static', 'pdfs', nombre_pdf)
+            os.makedirs(os.path.dirname(ruta_pdf), exist_ok=True)
+            with open(ruta_pdf, 'wb') as archivo:
+                archivo.write(pdf)
+
+            registro = Formulario(
+                codigo=formato.codigo,
+                tipo='personalizado',
+                modulo=formato.modulo,
+                usuario_id=current_user.id,
+                datos_json=json.dumps(datos, ensure_ascii=False),
+                pdf_url=f'pdfs/{nombre_pdf}',
+            )
+            db.session.add(registro)
+            db.session.flush()
+            registrar_auditoria('crear_formulario_personalizado', 'formularios', registro.id)
+            return redirect(url_for('historial'))
+        except (ValueError, RuntimeError) as error:
+            db.session.rollback()
+            if ruta_pdf and os.path.isfile(ruta_pdf):
+                os.remove(ruta_pdf)
+            return render_template(
+                'formularios/personalizado.html',
+                formato=formato,
+                campos=campos,
+                error=str(error),
+            ), 400
+        except (OSError, SQLAlchemyError):
+            db.session.rollback()
+            if ruta_pdf and os.path.isfile(ruta_pdf):
+                os.remove(ruta_pdf)
+            app.logger.exception('No se pudo generar o guardar el chequeo personalizado %s', codigo)
+            return render_template(
+                'formularios/personalizado.html',
+                formato=formato,
+                campos=campos,
+                error='No se pudo guardar el chequeo. Inténtalo nuevamente.',
+            ), 500
+    return render_template(
+        'formularios/personalizado.html',
+        formato=formato,
+        campos=campos,
+        responsables=sorted(responsables_permitidos, key=str.casefold),
+        supervisores=sorted(supervisores_permitidos, key=str.casefold),
+    )
+
 # ============================================================================
 # DESCARGA DE PDF
 # ============================================================================
@@ -694,7 +948,6 @@ def descargar_pdf(formulario_id):
         return jsonify({'error': 'Este formulario no tiene PDF generado'}), 404
 
     # pdf_url guarda algo como "pdfs/R-12_20260917_203459.pdf"
-    directorio_static = os.path.join(app.static_folder)
     carpeta, nombre_archivo = os.path.split(formulario_obj.pdf_url)
 
     return send_from_directory(
@@ -799,6 +1052,179 @@ def admin_required(view):
     return wrapped
 
 
+@app.route('/formatos', methods=['GET', 'POST'])
+@admin_required
+def formatos_personalizados():
+    """Upload and review original PDF templates before publishing them."""
+    error = None
+    if request.method == 'POST':
+        archivo = request.files.get('archivo_pdf')
+        titulo = request.form.get('titulo', '').strip()
+        if not archivo or not archivo.filename:
+            error = 'Selecciona un archivo PDF.'
+        elif not titulo or len(titulo) > 120:
+            error = 'El título es obligatorio y debe tener máximo 120 caracteres.'
+        elif request.content_length and request.content_length > 16 * 1024 * 1024:
+            error = 'El archivo supera el tamaño máximo de 15 MB.'
+        else:
+            contenido = archivo.read(15 * 1024 * 1024 + 1)
+            if len(contenido) > 15 * 1024 * 1024:
+                error = 'El PDF supera el tamaño máximo de 15 MB.'
+            elif b'%PDF-' not in contenido[:1024]:
+                error = 'El archivo seleccionado no tiene una firma PDF válida.'
+            else:
+                try:
+                    _, campos = custom_formats.inspect_pdf(contenido)
+                    existentes = set(FORMULARIOS_POR_CODIGO)
+                    existentes.update(
+                        codigo for (codigo,) in db.session.query(FormatoPersonalizado.codigo).all()
+                    )
+                    numero = 100
+                    while f'R-{numero}' in existentes:
+                        numero += 1
+                    formato = FormatoPersonalizado(
+                        codigo=f'R-{numero}',
+                        titulo=titulo,
+                        modulo=None,
+                        archivo_pdf=contenido,
+                        nombre_archivo=secure_filename(archivo.filename)[:255] or 'formato.pdf',
+                        campos_json=custom_formats.serialize_fields(campos),
+                        activo=False,
+                        creado_por_id=current_user.id,
+                    )
+                    db.session.add(formato)
+                    db.session.flush()
+                    registrar_auditoria('cargar_formato_personalizado', 'formatos_personalizados', formato.id)
+                    return redirect(url_for('revisar_formato_personalizado', formato_id=formato.id))
+                except ValueError as exception:
+                    db.session.rollback()
+                    error = str(exception)
+                except SQLAlchemyError:
+                    db.session.rollback()
+                    app.logger.exception('No se pudo guardar el formato personalizado')
+                    error = 'No se pudo guardar el formato. Inténtalo nuevamente.'
+                except RuntimeError:
+                    db.session.rollback()
+                    app.logger.exception('No se pudo analizar el PDF cargado')
+                    error = 'No se pudo analizar el PDF. Verifica que el archivo esté completo y sin protección.'
+
+    formatos = FormatoPersonalizado.query.options(
+        load_only(
+            FormatoPersonalizado.id,
+            FormatoPersonalizado.codigo,
+            FormatoPersonalizado.titulo,
+            FormatoPersonalizado.modulo,
+            FormatoPersonalizado.activo,
+            FormatoPersonalizado.fecha_creacion,
+        )
+    ).order_by(FormatoPersonalizado.fecha_creacion.desc()).all()
+    return render_template('formatos_personalizados.html', formatos=formatos, modulos=MODULOS, error=error)
+
+
+@app.route('/formatos/<int:formato_id>', methods=['GET', 'POST'])
+@admin_required
+def revisar_formato_personalizado(formato_id):
+    """Review detected PDF fields, map scanned forms, and publish the R form."""
+    formato = FormatoPersonalizado.query.get_or_404(formato_id)
+    error = None
+    campos = json.loads(formato.campos_json or '[]')
+    responsables = json.loads(formato.responsables_json or '[]')
+    supervisores = json.loads(formato.supervisores_json or '[]')
+    titulo_configuracion = formato.titulo
+    modulo_seleccionado = formato.modulo or ''
+    if request.method == 'POST':
+        if formato.activo:
+            abort(409)
+        titulo = request.form.get('titulo', '').strip()
+        modulo = request.form.get('modulo', '').strip().upper()
+        titulo_configuracion = titulo
+        modulo_seleccionado = modulo
+        responsables = list(dict.fromkeys(request.form.getlist('responsables')))
+        supervisores = list(dict.fromkeys(request.form.getlist('supervisores')))
+        publicar = request.form.get('publicar') == '1'
+        try:
+            configuracion = json.loads(request.form.get('campos_json', ''))
+            if not isinstance(configuracion, list):
+                raise ValueError('La configuración de campos no es válida.')
+            campos = configuracion
+            if not titulo or len(titulo) > 120:
+                raise ValueError('El título es obligatorio y debe tener máximo 120 caracteres.')
+            if modulo not in MODULOS:
+                raise ValueError('Selecciona un módulo válido.')
+            if publicar and request.form.get('confirmar_formato') != '1':
+                raise ValueError('Confirma que revisaste el formato antes de publicarlo.')
+            paginas, _ = custom_formats.inspect_pdf(formato.archivo_pdf)
+            personas_validas = set(personas_para_formatos())
+            if any(persona not in personas_validas for persona in responsables + supervisores):
+                raise ValueError('Selecciona responsables y supervisores de las listas disponibles.')
+            for campo in configuracion:
+                if not isinstance(campo, dict):
+                    raise ValueError('La configuración de campos no es válida.')
+                rol = campo.get('role')
+                if rol:
+                    campo['type'] = 'select'
+                    campo['options'] = responsables if rol == 'responsable' else supervisores
+            campos = custom_formats.validate_fields(configuracion, paginas, allow_incomplete=not publicar)
+            if publicar:
+                roles_configurados = {campo.get('role') for campo in campos}
+                if 'responsable' not in roles_configurados or not responsables:
+                    raise ValueError('Asigna al menos una persona responsable y vincula el campo correspondiente del PDF.')
+                if 'supervisor' not in roles_configurados or not supervisores:
+                    raise ValueError('Asigna al menos un supervisor y vincula el campo correspondiente del PDF.')
+                for campo in campos:
+                    if campo.get('role'):
+                        campo['required'] = True
+        except (json.JSONDecodeError, TypeError, ValueError) as exception:
+            error = str(exception) or 'La configuración de campos no es válida.'
+        else:
+            try:
+                formato.titulo = titulo
+                formato.modulo = modulo
+                formato.campos_json = custom_formats.serialize_fields(campos)
+                formato.responsables_json = json.dumps(responsables, ensure_ascii=False)
+                formato.supervisores_json = json.dumps(supervisores, ensure_ascii=False)
+                formato.activo = publicar
+                registrar_auditoria(
+                    'publicar_formato_personalizado' if formato.activo else 'configurar_formato_personalizado',
+                    'formatos_personalizados',
+                    formato.id,
+                )
+            except SQLAlchemyError:
+                db.session.rollback()
+                app.logger.exception('No se pudo guardar la configuración del formato %s', formato.codigo)
+                error = 'No se pudo guardar la configuración. Inténtalo nuevamente.'
+            else:
+                if formato.activo:
+                    return redirect(url_for('formatos_personalizados'))
+                return redirect(url_for('revisar_formato_personalizado', formato_id=formato.id))
+
+    paginas, _ = custom_formats.inspect_pdf(formato.archivo_pdf)
+    return render_template(
+        'revisar_formato_personalizado.html',
+        formato=formato,
+        campos=campos,
+        titulo_configuracion=titulo_configuracion,
+        modulo_seleccionado=modulo_seleccionado,
+        modulos=MODULOS,
+        personas=personas_para_formatos(),
+        responsables=responsables,
+        supervisores=supervisores,
+        paginas=paginas,
+        error=error,
+    )
+
+
+@app.route('/formatos/<int:formato_id>/preview/<int:pagina>')
+@admin_required
+def vista_previa_formato_personalizado(formato_id, pagina):
+    formato = FormatoPersonalizado.query.get_or_404(formato_id)
+    try:
+        imagen = custom_formats.render_page(formato.archivo_pdf, pagina)
+    except ValueError as error:
+        abort(404, description=str(error))
+    return send_file(io.BytesIO(imagen), mimetype='image/png')
+
+
 @app.route('/historial/eliminar/<int:formulario_id>', methods=['POST'])
 @admin_required
 def eliminar_formulario(formulario_id):
@@ -810,7 +1236,7 @@ def eliminar_formulario(formulario_id):
     db.session.commit()
 
     if pdf_url:
-        ruta_pdf = os.path.join(app.static_folder, pdf_url)
+        ruta_pdf = os.path.join(app.root_path, 'static', pdf_url)
         if os.path.isfile(ruta_pdf):
             os.remove(ruta_pdf)
 
@@ -829,7 +1255,7 @@ def eliminar_formularios_multiples():
         registrar_auditoria('eliminar_formulario', 'formularios', formulario_obj.id)
         db.session.delete(formulario_obj)
         if pdf_url:
-            ruta_pdf = os.path.join(app.static_folder, pdf_url)
+            ruta_pdf = os.path.join(app.root_path, 'static', pdf_url)
             if os.path.isfile(ruta_pdf):
                 os.remove(ruta_pdf)
 
@@ -852,7 +1278,7 @@ def descargar_formularios_multiples():
         for formulario_obj in formularios:
             if not formulario_obj.pdf_url:
                 continue
-            ruta_pdf = os.path.join(app.static_folder, formulario_obj.pdf_url)
+            ruta_pdf = os.path.join(app.root_path, 'static', formulario_obj.pdf_url)
             if not os.path.isfile(ruta_pdf):
                 continue
             nombre = os.path.basename(ruta_pdf)

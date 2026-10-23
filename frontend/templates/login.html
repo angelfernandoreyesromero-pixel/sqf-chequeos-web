@@ -76,6 +76,13 @@
 <body>
     <div class="login-container">
         <h1>🏭 SQF Chequeos</h1>
+
+        {% if configuracion_admin_disponible %}
+        <div class="error" style="color: #142D57; background: #E6EEFF;">
+            Esta base local todavía no tiene usuarios.
+            <a href="{{ url_for('configurar_administrador') }}">Configurar la primera cuenta administradora</a>
+        </div>
+        {% endif %}
         
         {% if error %}
         <div class="error">{{ error }}</div>

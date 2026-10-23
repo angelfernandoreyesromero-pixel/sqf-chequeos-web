@@ -51,6 +51,28 @@ class Formulario(db.Model):
     def __repr__(self):
         return f'<Formulario {self.codigo} - {self.fecha_creacion}>'
 
+
+class FormatoPersonalizado(db.Model):
+    """PDF original and field configuration for administrator-created R forms."""
+    __tablename__ = 'formatos_personalizados'
+
+    id = db.Column(db.Integer, primary_key=True)
+    codigo = db.Column(db.String(20), unique=True, nullable=False)
+    titulo = db.Column(db.String(120), nullable=False)
+    modulo = db.Column(db.String(20))
+    archivo_pdf = db.Column(db.LargeBinary, nullable=False)
+    nombre_archivo = db.Column(db.String(255), nullable=False)
+    campos_json = db.Column(db.Text, nullable=False, default='[]')
+    responsables_json = db.Column(db.Text, nullable=False, default='[]')
+    supervisores_json = db.Column(db.Text, nullable=False, default='[]')
+    activo = db.Column(db.Boolean, nullable=False, default=False)
+    creado_por_id = db.Column(db.Integer, db.ForeignKey('usuarios.id'), nullable=False)
+    fecha_creacion = db.Column(db.DateTime, default=ahora_guatemala)
+
+    def __repr__(self):
+        return f'<FormatoPersonalizado {self.codigo}>'
+
+
 class Auditoria(db.Model):
     """Modelo para auditoría de acciones"""
     __tablename__ = 'auditorias'
